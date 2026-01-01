@@ -92,7 +92,7 @@ These stay in `.cursor/skills/` and are not copied to global destinations.
 Clone the repository and run the sync skill to install all public skills:
 
 ```bash
-git clone https://github.com/carlosrabelo/my-skills
+git clone https://github.com/carlosrabelo-ai/my-skills
 cd my-skills
 ```
 
