@@ -69,7 +69,7 @@ Order specifications so every spec depends only on earlier specs (no forward dep
 Every suite starts with these three files. The filenames are fixed. Do not give `001` or `002` another slug.
 
 - **`000-constitution.md`**: Architectural rules, language rule, workspace table, toolchain/target environment, core data representations/limits/invariants, command/feature vocabulary, "Specs are the definition", test strategy, and work order — materializing the full **skeleton-scaffold** chain (`skeleton-<lang>`, `skeleton-makefile`, `skeleton-deb` for compiled CLIs, `skeleton-gitignore`, `skeleton-readme`). No implementation tasks.
-- **`001-foundation.md`**: The first buildable slice. Title is Foundation. Bootstrap plus a **thin executable skeleton** (binary that starts, command that prints, or minimal host I/O) — not types-only. Depends on `000`. Materializes the stack's canonical root/component tree (`projectname/` or `project_name/`), build output in gitignored `target/release/` for compiled stacks, canonical bannered `.gitignore` from **skeleton-gitignore**, and earliest tasks (first rebuild commit) landing root `README.md` stub (**skeleton-readme** `Bootstrap Stub Mode`) + `LICENSE` (plus `README-PT.md` stub when bilingual).
+- **`001-foundation.md`**: The first buildable slice. Title is Foundation. Bootstrap plus a **thin executable skeleton** (binary that starts, command that prints, or minimal host I/O) — not types-only. Depends on `000`. Materializes the stack's canonical root/component tree (`projectname/` or `project_name/`), build output in gitignored `target/` for compiled stacks (`make build` → `target/debug/`, `make build-linux` → `target/release/`; `build-windows` only when `AGENTS.md` names Windows), canonical bannered `.gitignore` from **skeleton-gitignore**, and earliest tasks (first rebuild commit) landing root `README.md` stub (**skeleton-readme** `Bootstrap Stub Mode`) + `LICENSE` (plus `README-PT.md` stub when bilingual).
 - **`002-test-infrastructure.md`**: The build and test harness (`Makefile`(s), executable `.make/*.sh`, test layout, `quality` gate, `install`/`uninstall`, no target aliases, and `package` per **skeleton-deb** when compiled CLI, or deferred to a pre-doc packaging spec) that later specs add tests to. Title is Test infrastructure. Depends only on `001`. Ship it early so human checkpoints are testable; ensure `make quality` includes formatting, lint/typecheck, **and running the test suite** so automated loops never skip tests. It does not wait for feature specs, and it is not the last file in the suite.
 
 - **When `TODO.md` exists**:
@@ -244,7 +244,7 @@ Code, comments, commit messages, documentation, and technical files are English.
 | --- | --- |
 | `Makefile` | Build orchestrator and contributor entry point |
 | `.make/` | Bash helper scripts (`build.sh`, `test.sh`, `quality.sh`, …) |
-| `target/` | Build output (`target/release/<project>`), git-ignored |
+| `target/` | Build output (`target/debug/<project>`, `target/release/<project>`), git-ignored |
 | `<project>/cmd/<project>/` | Application CLI entry point (`main.go`) |
 | `<project>/internal/...` | <Role of each internal package/module/crate> |
 | `specs/` | Architectural specifications governing the project |
@@ -355,7 +355,7 @@ One spec is `implementing` at a time. One task is implemented per commit. Promot
 
 Before finishing, verify all of the following:
 
-- [ ] **skeleton-scaffold** (Contract Mode) and the full applicable chain (`skeleton-<lang>`, `skeleton-makefile`, `skeleton-deb` for compiled CLIs, `skeleton-gitignore`, `skeleton-readme`) were loaded and materialized concretely across `000`, `001`, `002`, packaging, and final documentation specs (canonical `projectname/`/`project_name/` layout, Makefile opening lines/single alphabetical `.PHONY`/`.make/` scripts/`quality` with tests/no target aliases, `package` without `deb` alias or `install-system` for compiled CLIs, bannered `.gitignore` with `dist/` and no AI tooling ignores, and bootstrap README stub → full bilingual README).
+- [ ] **skeleton-scaffold** (Contract Mode) and the full applicable chain (`skeleton-<lang>`, `skeleton-makefile`, `skeleton-deb` for compiled CLIs, `skeleton-gitignore`, `skeleton-readme`) were loaded and materialized concretely across `000`, `001`, `002`, packaging, and final documentation specs (canonical `projectname/`/`project_name/` layout, Makefile opening lines/single alphabetical `.PHONY`/`.make/` scripts/`quality` with tests/no target aliases, `build` (debug) / `build-linux` (release) profiles with `build-windows` only when `AGENTS.md` names Windows, `package` without `deb` alias plus `dpkg`-based `install-system` / `uninstall-system` for compiled CLIs, bannered `.gitignore` with `dist/` and no AI tooling ignores, and bootstrap README stub → full bilingual README).
 - [ ] `specs/INDEX.md`, `specs/TEMPLATE.md`, `specs/000-constitution.md`, `specs/001-foundation.md`, `specs/002-test-infrastructure.md`, and every later `specs/003-*.md`..`specs/NNN-*.md` exist.
 - [ ] No other file uses the id `001` or `002`. `002-test-infrastructure.md` depends only on `001`.
 - [ ] Every file in `specs/` is written 100% in English.
@@ -375,7 +375,7 @@ Before finishing, verify all of the following:
 
 - **skeleton-scaffold** — Project layout conventions (`skeleton-go`, `skeleton-rust`, `skeleton-cpp`, `skeleton-pascal`, `skeleton-python`, `skeleton-platformio`, `skeleton-monorepo`) reflected in `000-constitution.md`
 - **skeleton-makefile** — Standard `Makefile` and `.make/` targets documented in the constitution and build/test specs
-- **skeleton-deb** — Standard Debian `.deb` packaging target (`package`) for compiled CLIs when documented in foundation/harness specs
+- **skeleton-deb** — Standard Debian `.deb` packaging targets (`package`, `install-system`, `uninstall-system`) for compiled CLIs when documented in foundation/harness specs
 - **skeleton-gitignore** — Canonical `.gitignore` sections referenced in the constitution
 - **skeleton-readme** — Bootstrap `README*` stub (first commit) vs full bilingual depth; `docs/` and deep README land in last documentation specs
 - **git-commit-suggest** — Suggest Conventional Commits commands after completing each spec task

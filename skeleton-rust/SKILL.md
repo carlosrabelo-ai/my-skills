@@ -8,7 +8,7 @@ shared: true
 
 # Rust Skeleton
 
-Unified skill for organizing Rust projects that use a **root orchestrator Makefile** plus a **named subdirectory** (`projectname/`) holding the Cargo package. Automation lives in **`.make/`** at the repository root; Cargo’s build output (`target/`) is directed to the **repository root** via **`.cargo/config.toml`** (`target-dir = "target"`), so the release binary lives directly at **`target/release/projectname`** with no separate `bin/` copy. Root `Makefile` delegates with `$(MAKE) -C projectname`; the component `Makefile` invokes `../.make/*.sh`.
+Unified skill for organizing Rust projects that use a **root orchestrator Makefile** plus a **named subdirectory** (`projectname/`) holding the Cargo package. Automation lives in **`.make/`** at the repository root; Cargo’s build output (`target/`) is directed to the **repository root** via **`.cargo/config.toml`** (`target-dir = "target"`), so binaries live directly at **`target/debug/projectname`** (`make build`) and **`target/release/projectname`** (`make build-linux`) with no separate `bin/` copy. Root `Makefile` delegates with `$(MAKE) -C projectname`; the component `Makefile` invokes `../.make/*.sh`.
 
 ## Layout
 
@@ -43,7 +43,7 @@ project-name/                    ← git root (kebab-case repo folder)
 
 - **Edition**: **2024**. If the installed `cargo` rejects it, set `edition = "2021"` in `Cargo.toml` rather than inventing a second layout.
 - **Toolchain**: `cargo` on `PATH` (`rustup` default). Do not vendor the compiler.
-- **Build**: `make build` runs `cargo build --release`, outputting directly to `target/release/projectname` (at the repo root via `.cargo/config.toml`). `make check` is the fast loop (`cargo check`).
+- **Build**: `make build` runs `cargo build` (debug) into `target/debug/projectname`; `make build-linux` runs `cargo build --release` into `target/release/projectname` (both at the repo root via `.cargo/config.toml`). `make build-windows` exists only when the project's `AGENTS.md` names Windows (see **skeleton-makefile** → Build Profiles). `make check` is the fastest loop (`cargo check`).
 - **Tests**: `cargo test` (unit tests inside `src/`, integration tests in `tests/*.rs`). No third-party test harness is required.
 - **Quality**: **`cargo fmt`** and **`cargo clippy -- -D warnings`**.
 - **Lockfile**: commit **`Cargo.lock`** for applications. Do not gitignore it.
@@ -80,7 +80,8 @@ project-name/                    ← git root (kebab-case repo folder)
 
 #### After
 
-- [ ] `make build` produces `target/release/<binary>` at the repo root
+- [ ] `make build` produces `target/debug/<binary>` and `make build-linux` produces `target/release/<binary>` at the repo root
+- [ ] `build-windows` exists only if the project's `AGENTS.md` names Windows
 - [ ] `make test` passes
 - [ ] `make quality` passes where `cargo`, `rustfmt`, and `clippy` are installed
 - [ ] **skeleton-gitignore** includes a **RUST** section (`target/`, `dist/`)
@@ -168,7 +169,7 @@ MAKEFLAGS += --no-print-directory
 
 .DEFAULT_GOAL := help
 
-.PHONY: build check clean fmt help install lint package quality run setup test uninstall
+.PHONY: build build-linux check clean fmt help install install-system lint package quality run setup test uninstall uninstall-system
 
 help: ## Show available targets
 	@$(MAKE) -C projectname help
@@ -176,10 +177,13 @@ help: ## Show available targets
 setup: ## Fetch crate dependencies
 	@$(MAKE) -C projectname setup
 
-build: ## Release-build into target/release/
+build: ## Debug build into target/debug/
 	@$(MAKE) -C projectname build
 
-run: ## Run binary
+build-linux: ## Release build for Linux into target/release/
+	@$(MAKE) -C projectname build-linux
+
+run: ## Run debug binary
 	@$(MAKE) -C projectname run
 
 test: ## Run cargo test
@@ -197,14 +201,20 @@ fmt: ## Format with rustfmt
 quality: ## fmt + clippy + test
 	@$(MAKE) -C projectname quality
 
-install: ## Install to ~/.local/bin (requires prior make build)
+install: ## Install to ~/.local/bin (requires prior make build-linux)
 	@$(MAKE) -C projectname install
 
 uninstall: ## Remove from ~/.local/bin (sudo only if needed)
 	@$(MAKE) -C projectname uninstall
 
-package: ## Build a .deb into dist/ (requires prior make build)
+package: ## Build a .deb into dist/ (requires prior make build-linux)
 	@$(MAKE) -C projectname package
+
+install-system: ## Install the .deb system-wide (requires prior make package)
+	@$(MAKE) -C projectname install-system
+
+uninstall-system: ## Remove the system-wide .deb package
+	@$(MAKE) -C projectname uninstall-system
 
 clean: ## Remove target/ and dist/
 	@$(MAKE) -C projectname clean
@@ -219,7 +229,7 @@ MAKEFLAGS += --no-print-directory
 
 .DEFAULT_GOAL := help
 
-.PHONY: build check clean fmt help install lint package quality run setup test uninstall
+.PHONY: build build-linux check clean fmt help install install-system lint package quality run setup test uninstall uninstall-system
 
 help: ## Show available targets
 	@echo "projectname - Available targets"
@@ -231,23 +241,32 @@ help: ## Show available targets
 setup: ## Fetch crate dependencies
 	@../.make/setup.sh
 
-build: ## Release-build into target/release/
+build: ## Debug build into target/debug/
 	@../.make/build.sh
 
-run: ## Run binary
+build-linux: ## Release build for Linux into target/release/
+	@../.make/build-linux.sh
+
+run: ## Run debug binary
 	@../.make/run.sh
 
 test: ## Run cargo test
 	@../.make/test.sh
 
-install: ## Install to ~/.local/bin (requires prior make build)
+install: ## Install to ~/.local/bin (requires prior make build-linux)
 	@../.make/install.sh
 
 uninstall: ## Remove from ~/.local/bin (sudo only if needed)
 	@../.make/uninstall.sh
 
-package: ## Build a .deb into dist/ (requires prior make build)
+package: ## Build a .deb into dist/ (requires prior make build-linux)
 	@../.make/package.sh
+
+install-system: ## Install the .deb system-wide (requires prior make package)
+	@../.make/install-system.sh
+
+uninstall-system: ## Remove the system-wide .deb package
+	@../.make/uninstall-system.sh
 
 check: ## Type-check with cargo check
 	@../.make/check.sh
@@ -266,6 +285,18 @@ clean: ## Remove target/ and dist/
 ```
 
 Paths assume **`projectname/Makefile`** is one level below the repo root; **`.make/`** lives next to the orchestrator **`Makefile`**.
+
+**Windows (opt-in)**: only when the project's `AGENTS.md` names Windows, add `build-windows` to both Makefiles (and to `.PHONY`) and create `.make/build-windows.sh`:
+
+```makefile
+# root
+build-windows: ## Release build for Windows into target/release/
+	@$(MAKE) -C projectname build-windows
+
+# projectname/Makefile
+build-windows: ## Release build for Windows into target/release/
+	@../.make/build-windows.sh
+```
 
 ### Script environment variables
 
@@ -288,7 +319,17 @@ Use:
 - **`CARGO="${CARGO:-cargo}"`**
 - Manifest flag: `--manifest-path "$ROOT_DIR/Cargo.toml"`
 
-### `.make/build.sh` (template)
+### Build profiles
+
+Build profiles follow **skeleton-makefile** → Build Profiles. Cargo already maps them to directories:
+
+| Script | Command | Output |
+|--------|---------|--------|
+| `build.sh` | `cargo build` (dev profile) | `target/debug/projectname` |
+| `build-linux.sh` | `cargo build --release` | `target/release/projectname` |
+| `build-windows.sh` | `cargo build --release --target x86_64-pc-windows-gnu`, then copy | `target/release/projectname.exe` |
+
+### `.make/build.sh` (template, debug)
 
 ```bash
 #!/usr/bin/env bash
@@ -300,9 +341,48 @@ TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"
 BINARY_NAME="${BINARY_NAME:-projectname}"
 CARGO="${CARGO:-cargo}"
 
-echo "Building $BINARY_NAME..."
+echo "Building $BINARY_NAME (debug)..."
+$CARGO build --manifest-path "$ROOT_DIR/Cargo.toml"
+echo "Done: $TARGET_DIR/debug/$BINARY_NAME"
+```
+
+### `.make/build-linux.sh` (template, release)
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/../projectname" && pwd)"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"
+BINARY_NAME="${BINARY_NAME:-projectname}"
+CARGO="${CARGO:-cargo}"
+
+echo "Building $BINARY_NAME (release)..."
 $CARGO build --release --manifest-path "$ROOT_DIR/Cargo.toml"
 echo "Done: $TARGET_DIR/release/$BINARY_NAME"
+```
+
+### `.make/build-windows.sh` (template, only when `AGENTS.md` names Windows)
+
+Requires `rustup target add x86_64-pc-windows-gnu` and the `mingw-w64` linker. Cargo writes cross-compiled output under `target/<triple>/release/`; the script copies the `.exe` next to the Linux release binary.
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/../projectname" && pwd)"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"
+BINARY_NAME="${BINARY_NAME:-projectname}"
+CARGO="${CARGO:-cargo}"
+TRIPLE="${WINDOWS_TRIPLE:-x86_64-pc-windows-gnu}"
+
+echo "Building $BINARY_NAME (windows release)..."
+$CARGO build --release --target "$TRIPLE" --manifest-path "$ROOT_DIR/Cargo.toml"
+mkdir -p "$TARGET_DIR/release"
+cp "$TARGET_DIR/$TRIPLE/release/$BINARY_NAME.exe" "$TARGET_DIR/release/$BINARY_NAME.exe"
+echo "Done: $TARGET_DIR/release/$BINARY_NAME.exe"
 ```
 
 ### `.make/run.sh` (template)
@@ -314,7 +394,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"
 BINARY_NAME="${BINARY_NAME:-projectname}"
-BIN="$TARGET_DIR/release/$BINARY_NAME"
+BIN="$TARGET_DIR/debug/$BINARY_NAME"
 
 if [ ! -x "$BIN" ]; then
     echo "Binary not found: $BIN" >&2
@@ -407,13 +487,13 @@ rm -rf "$REPO_ROOT/dist"
 
 ### `.make/install.sh` / `.make/uninstall.sh`
 
-Same convention as **skeleton-makefile** / **skeleton-go**: `build` and `install` are separate (no `install: build`); `install` / `uninstall` → `~/.local/bin` (optional `PREFIX`); system-wide via `.deb` (`package` — see **skeleton-deb**). Use `TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"` and `SRC="$TARGET_DIR/release/$BINARY_NAME"`. Prefer the full install/uninstall bodies from **skeleton-go** and `package.sh` from **skeleton-deb**; both already read `$TARGET_DIR/release/$BINARY_NAME`.
+Same convention as **skeleton-makefile** / **skeleton-go**: building and installing are separate (no `install: build-linux`); `install` / `uninstall` → `~/.local/bin` (optional `PREFIX`) from the **release** binary; system-wide via `.deb` (`package`, then `install-system` / `uninstall-system` — see **skeleton-deb**). Use `TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"` and `SRC="$TARGET_DIR/release/$BINARY_NAME"`, with the hint `run make build-linux first`. Prefer the full install/uninstall bodies from **skeleton-go** and `package.sh`, `install-system.sh`, `uninstall-system.sh` from **skeleton-deb**.
 
 ---
 
 ## Monorepo / Cargo workspace
 
-- **Monorepo**: each Rust component gets its own **`projectname/`** subtree with this layout; the git root **`Makefile`** delegates per component (see **skeleton-monorepo**). **If several Rust components share one repository**, give each component its own **`.cargo/config.toml`** inside the component directory (setting `target-dir = "target"`, so each component gets `<component>/target/release/`). Do **not** point multiple Rust packages at one shared `CARGO_TARGET_DIR`.
+- **Monorepo**: each Rust component gets its own **`projectname/`** subtree with this layout; the git root **`Makefile`** delegates per component (see **skeleton-monorepo**). **If several Rust components share one repository**, give each component its own **`.cargo/config.toml`** inside the component directory (setting `target-dir = "target"`, so each component gets `<component>/target/debug/` and `<component>/target/release/`). Do **not** point multiple Rust packages at one shared `CARGO_TARGET_DIR`.
 - A virtual **`[workspace]`** manifest at the git root is out of scope. Do not flatten workspace members into this single-package layout unless the user asks for that migration.
 
 ---
@@ -424,7 +504,7 @@ When scaffolding or reorganizing a complete Rust project, follow this chain in o
 
 1. **`skeleton-rust`** — Establish `projectname/` (`Cargo.toml`, `src/`, `tests/`), root orchestrator + component `Makefile`, and `.make/` scripts
 2. **`skeleton-makefile`** — Verify opening lines, single alphabetical `.PHONY`, `grep+awk` help, and install conventions
-3. **`skeleton-deb`** — Wire `package` target and `.make/package.sh` for `.deb` output in `dist/` (for binary crates)
+3. **`skeleton-deb`** — Wire `package`, `install-system`, `uninstall-system` and their `.make/` scripts (`.deb` in `dist/`, for binary crates)
 4. **`skeleton-gitignore`** — Add **SECRETS**, **RUST** (`target/`, `dist/`, `*.rs.bk`), **EDITORS**, and **OS**
 5. **`skeleton-readme`** — Create or update `README.md` and `README-PT.md`
 6. **`git-commit-suggest`** — Draft and run the `git commit` command
@@ -434,8 +514,8 @@ When scaffolding or reorganizing a complete Rust project, follow this chain in o
 - **skeleton-cpp** — Parallel “named subfolder + root orchestrator” mental model
 - **skeleton-pascal** — Same orchestrator shape for a Free Pascal program (`fpc`, `src/main.pas`, `target/units/`)
 - **skeleton-go** — Same orchestrator shape; install/uninstall script bodies live there
-- **skeleton-makefile** — Make opening lines, `.PHONY`, help, `.make/` delegation; for CLI binaries also use `install` / `uninstall`
-- **skeleton-deb** — `.deb` packaging (`package`, binary at `/usr/bin`)
+- **skeleton-makefile** — Make opening lines, `.PHONY`, help, `.make/` delegation, build profiles (debug / release / Windows); for CLI binaries also use `install` / `uninstall`
+- **skeleton-deb** — `.deb` packaging (`package`, `install-system` / `uninstall-system`, binary at `/usr/bin`)
 - **skeleton-gitignore** — Add a **RUST** section for `target/`, `dist/`, `*.rs.bk`
 - **skeleton-readme** — Documentation structure after layout is stable
 - **skeleton-monorepo** — When the Rust package is one part of a multi-language repo

@@ -184,7 +184,7 @@ obj/
 compile_commands.json
 ```
 
-`target/` holds the release binary (`target/release/`) and test binary (`target/test/`); `dist/` holds `.deb` packages. Both are created by the build scripts, so no placeholder is tracked.
+`target/` holds the debug binary (`target/debug/`), the release binary (`target/release/`), and the test binary (`target/test/`); `dist/` holds `.deb` packages. Both are created by the build scripts, so no placeholder is tracked.
 
 **Rust — missing or incomplete**
 
@@ -224,7 +224,7 @@ dist/
 *.or
 ```
 
-`target/` holds the program (`target/release/`), the test program (`target/test/`), and the `fpc -FU` unit output (`target/units/`). From the git root, `git check-ignore -v projectname/src/main.pas` must print nothing.
+`target/` holds the program (`target/debug/`, `target/release/`), the test program (`target/test/`), and the `fpc -FU` unit output (`target/units/`). From the git root, `git check-ignore -v projectname/src/main.pas` must print nothing.
 
 **PLATFORMIO (ESP32/ESP8266) — missing or incomplete**
 
@@ -453,7 +453,7 @@ coverage.out
 coverage.html
 ```
 
-Replace `project-name` with the actual binary name. Use `/project-name` (a file in the same directory as this `.gitignore`) plus `!/project-name/` so a stray `go build` binary is ignored and a directory of that exact name stays tracked. The skeleton-go source directory drops hyphens (`project-name` → `projectname/`). A bare `project-name` line ignores `project-name` and `project-name/`; it hides the source tree only when those two names are the same string. Ignore `target/` (build output at `target/release/<binary>`) and include `dist/` for `.deb` output from **skeleton-deb**. After writing, run the ## Never Ignore Source check.
+Replace `project-name` with the actual binary name. Use `/project-name` (a file in the same directory as this `.gitignore`) plus `!/project-name/` so a stray `go build` binary is ignored and a directory of that exact name stays tracked. The skeleton-go source directory drops hyphens (`project-name` → `projectname/`). A bare `project-name` line ignores `project-name` and `project-name/`; it hides the source tree only when those two names are the same string. Ignore `target/` (build output at `target/debug/<binary>` and `target/release/<binary>`) and include `dist/` for `.deb` output from **skeleton-deb**. After writing, run the ## Never Ignore Source check.
 
 **PYTHON**
 
@@ -898,7 +898,7 @@ A bare `project-name` line ignores a file `project-name` and a directory `projec
 !/project-name/
 ```
 
-- `/project-name` — ignore a **file** named `project-name` next to this `.gitignore`. `target/` already covers `target/release/project-name`. This pattern does not match `projectname/`.
+- `/project-name` — ignore a **file** named `project-name` next to this `.gitignore`. `target/` already covers `target/debug/project-name` and `target/release/project-name`. This pattern does not match `projectname/`.
 - `!/project-name/` — keep a **directory** of that exact name tracked. Under the canonical layout that directory is not the source tree; the negation is the safety net for when the two names are the same string.
 
 **Forbidden:** a bare binary-name line under `# Files` (no leading `/`, no directory negation).

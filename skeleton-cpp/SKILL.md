@@ -8,7 +8,7 @@ shared: true
 
 # C++ Skeleton
 
-Unified skill for organizing C++ projects that use a **root orchestrator Makefile** plus a **named subdirectory** (`projectname/`) holding all source. Automation lives in **`.make/`** at the repository root; build outputs go to **`target/`** at the repository root (`target/release/` for the program, `target/test/` for the test binary). This matches the pattern used by projects such as **Mojave**: root `Makefile` delegates with `$(MAKE) -C projectname`, component `Makefile` invokes `../.make/*.sh`.
+Unified skill for organizing C++ projects that use a **root orchestrator Makefile** plus a **named subdirectory** (`projectname/`) holding all source. Automation lives in **`.make/`** at the repository root; build outputs go to **`target/`** at the repository root (`target/debug/` for the debug program, `target/release/` for the release program, `target/test/` for the test binary). This matches the pattern used by projects such as **Mojave**: root `Makefile` delegates with `$(MAKE) -C projectname`, component `Makefile` invokes `../.make/*.sh`.
 
 ## Layout
 
@@ -18,7 +18,7 @@ Unified skill for organizing C++ projects that use a **root orchestrator Makefil
 project-name/                    ← git root (kebab-case repo folder)
 ├── Makefile                     ← orchestrator: $(MAKE) -C projectname
 ├── .make/                       ← shell scripts (see below)
-├── target/                      ← build output (gitignored): release/, test/
+├── target/                      ← build output (gitignored): debug/, release/, test/
 ├── README.md
 └── projectname/                 ← component root (hyphens removed from project-name)
     ├── Makefile                 ← delegates to ../.make/*.sh
@@ -36,12 +36,13 @@ project-name/                    ← git root (kebab-case repo folder)
 
 - **`project-name`**: repository directory (often kebab-case).
 - **`projectname`**: inner component directory — ASCII only, hyphens removed (`my-app` → `myapp`, `mojave` → `mojave`).
-- **Binary basename**: defaults to `projectname` (executable appears as `target/release/projectname`).
+- **Binary basename**: defaults to `projectname` (executable appears as `target/debug/projectname` and `target/release/projectname`).
 
 ## Conventions
 
 - **Standard**: **C++20** (adjust `-std=` if the project requires another revision).
 - **Compiler**: `g++` by default; honor **`CXX`** and extend flags via script variables when cross-compiling.
+- **Build profiles**: `make build` → debug (`-g -O0`) in `target/debug/`; `make build-linux` → release (`-O2 -DNDEBUG -s`) in `target/release/`; `make build-windows` (mingw-w64) only when the project's `AGENTS.md` names Windows (see **skeleton-makefile** → Build Profiles).
 - **Includes**: use **`#include <module/file.hpp>`** with **`-I projectname/src`** so includes stay stable when moving translation units.
 - **Tests**: **Catch2** single-header vendored under **`projectname/lib/catch.hpp`** via `make setup` (download script); compile all `tests/*.cpp` into one test binary **`target/test/projectname-tests`** at repo root.
 - **Quality**: **`clang-format`** for formatting, **`cppcheck`** for static analysis, **`g++ -fsyntax-only`** for fast syntax checks — mirroring a typical Linux developer workflow.
@@ -75,7 +76,8 @@ project-name/                    ← git root (kebab-case repo folder)
 
 #### After
 
-- [ ] `make build` produces `target/release/<binary>`
+- [ ] `make build` produces `target/debug/<binary>` and `make build-linux` produces `target/release/<binary>`
+- [ ] `build-windows` exists only if the project's `AGENTS.md` names Windows
 - [ ] `make test` passes
 - [ ] `make quality` (or fmt + lint + test) passes where tools are installed
 - [ ] **skeleton-gitignore** includes **CPP** section (or equivalent entries)
@@ -133,7 +135,7 @@ MAKEFLAGS += --no-print-directory
 
 .DEFAULT_GOAL := help
 
-.PHONY: build check clean fmt help install lint package quality run setup test uninstall
+.PHONY: build build-linux check clean fmt help install install-system lint package quality run setup test uninstall uninstall-system
 
 help: ## Show available targets
 	@$(MAKE) -C projectname help
@@ -141,10 +143,13 @@ help: ## Show available targets
 setup: ## Download dependencies (e.g. Catch2 header)
 	@$(MAKE) -C projectname setup
 
-build: ## Compile binary
+build: ## Debug build into target/debug/
 	@$(MAKE) -C projectname build
 
-run: ## Run binary
+build-linux: ## Release build for Linux into target/release/
+	@$(MAKE) -C projectname build-linux
+
+run: ## Run debug binary
 	@$(MAKE) -C projectname run
 
 test: ## Build and run tests
@@ -162,14 +167,20 @@ fmt: ## Format with clang-format
 quality: ## fmt + lint + test
 	@$(MAKE) -C projectname quality
 
-install: ## Install to ~/.local/bin (requires prior make build)
+install: ## Install to ~/.local/bin (requires prior make build-linux)
 	@$(MAKE) -C projectname install
 
 uninstall: ## Remove from ~/.local/bin (sudo only if needed)
 	@$(MAKE) -C projectname uninstall
 
-package: ## Build a .deb into dist/ (requires prior make build)
+package: ## Build a .deb into dist/ (requires prior make build-linux)
 	@$(MAKE) -C projectname package
+
+install-system: ## Install the .deb system-wide (requires prior make package)
+	@$(MAKE) -C projectname install-system
+
+uninstall-system: ## Remove the system-wide .deb package
+	@$(MAKE) -C projectname uninstall-system
 
 clean: ## Remove build artifacts
 	@$(MAKE) -C projectname clean
@@ -184,7 +195,7 @@ MAKEFLAGS += --no-print-directory
 
 .DEFAULT_GOAL := help
 
-.PHONY: build check clean fmt help install lint package quality run setup test uninstall
+.PHONY: build build-linux check clean fmt help install install-system lint package quality run setup test uninstall uninstall-system
 
 help: ## Show available targets
 	@echo "projectname - Available targets"
@@ -196,23 +207,32 @@ help: ## Show available targets
 setup: ## Download dependencies
 	@../.make/setup.sh
 
-build: ## Compile binary
+build: ## Debug build into target/debug/
 	@../.make/build.sh
 
-run: ## Run binary
+build-linux: ## Release build for Linux into target/release/
+	@../.make/build-linux.sh
+
+run: ## Run debug binary
 	@../.make/run.sh
 
 test: ## Compile and run tests
 	@../.make/test.sh
 
-install: ## Install to ~/.local/bin (requires prior make build)
+install: ## Install to ~/.local/bin (requires prior make build-linux)
 	@../.make/install.sh
 
 uninstall: ## Remove from ~/.local/bin (sudo only if needed)
 	@../.make/uninstall.sh
 
-package: ## Build a .deb into dist/ (requires prior make build)
+package: ## Build a .deb into dist/ (requires prior make build-linux)
 	@../.make/package.sh
+
+install-system: ## Install the .deb system-wide (requires prior make package)
+	@../.make/install-system.sh
+
+uninstall-system: ## Remove the system-wide .deb package
+	@../.make/uninstall-system.sh
 
 check: ## Syntax-check all source files
 	@../.make/check.sh
@@ -232,6 +252,18 @@ clean: ## Remove build artifacts
 
 Paths assume **`projectname/Makefile`** is one level below repo root; **`.make/`** lives next to the orchestrator **`Makefile`**.
 
+**Windows (opt-in)**: only when the project's `AGENTS.md` names Windows, add `build-windows` to both Makefiles (and to `.PHONY`) and create `.make/build-windows.sh`:
+
+```makefile
+# root
+build-windows: ## Release build for Windows into target/release/
+	@$(MAKE) -C projectname build-windows
+
+# projectname/Makefile
+build-windows: ## Release build for Windows into target/release/
+	@../.make/build-windows.sh
+```
+
 ### Script environment variables
 
 Every script starts with:
@@ -248,14 +280,24 @@ Use:
   (replace **`projectname`**).
 - **`REPO_ROOT`**: repository root (parent of **`projectname/`**):  
   `REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"`
-- **`SRC_DIR="$ROOT_DIR/src"`**, **`TEST_DIR="$ROOT_DIR/tests"`**, **`LIB_DIR="$ROOT_DIR/lib"`**, **`TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"`** (program in **`$TARGET_DIR/release/`**, tests in **`$TARGET_DIR/test/`**)
+- **`SRC_DIR="$ROOT_DIR/src"`**, **`TEST_DIR="$ROOT_DIR/tests"`**, **`LIB_DIR="$ROOT_DIR/lib"`**, **`TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"`** (debug program in **`$TARGET_DIR/debug/`**, release program in **`$TARGET_DIR/release/`**, tests in **`$TARGET_DIR/test/`**)
 - **`BINARY_NAME`**: executable basename (default **`projectname`**)
 - **`CXX="${CXX:-g++}"`**
 - **`CXXFLAGS`**: at minimum `-std=c++20 -Wall -Wextra -Wpedantic -I$SRC_DIR` (add **`-I$LIB_DIR`** for tests)
 
-### `.make/build.sh` (template)
+### Build profiles
 
-Compile the main program; extend with more **`*.cpp`** as translation units appear.
+Build profiles follow **skeleton-makefile** → Build Profiles:
+
+| Script | Compiler / flags | Output |
+|--------|------------------|--------|
+| `build.sh` | `$CXX` + `-g -O0` | `target/debug/projectname` |
+| `build-linux.sh` | `$CXX` + `-O2 -DNDEBUG -s` | `target/release/projectname` |
+| `build-windows.sh` | `x86_64-w64-mingw32-g++` + `-O2 -DNDEBUG -s -static` | `target/release/projectname.exe` |
+
+### `.make/build.sh` (template, debug)
+
+Compile the main program; extend with more **`*.cpp`** as translation units appear (keep the source list identical across the three build scripts).
 
 ```bash
 #!/usr/bin/env bash
@@ -267,13 +309,60 @@ SRC_DIR="$ROOT_DIR/src"
 TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"
 BINARY_NAME="${BINARY_NAME:-projectname}"
 CXX="${CXX:-g++}"
-CXXFLAGS="-std=c++20 -Wall -Wextra -Wpedantic -I$SRC_DIR"
+CXXFLAGS="-std=c++20 -Wall -Wextra -Wpedantic -g -O0 -I$SRC_DIR"
+
+mkdir -p "$TARGET_DIR/debug"
+echo "Building $BINARY_NAME (debug)..."
+# Start with main TU; add more sources as needed:
+$CXX $CXXFLAGS "$SRC_DIR/main.cpp" -o "$TARGET_DIR/debug/$BINARY_NAME"
+echo "Done: $TARGET_DIR/debug/$BINARY_NAME"
+```
+
+### `.make/build-linux.sh` (template, release)
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/../projectname" && pwd)"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SRC_DIR="$ROOT_DIR/src"
+TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"
+BINARY_NAME="${BINARY_NAME:-projectname}"
+CXX="${CXX:-g++}"
+CXXFLAGS="-std=c++20 -Wall -Wextra -Wpedantic -O2 -DNDEBUG -s -I$SRC_DIR"
 
 mkdir -p "$TARGET_DIR/release"
-echo "Building $BINARY_NAME..."
-# Start with main TU; add more sources as needed:
+echo "Building $BINARY_NAME (release)..."
 $CXX $CXXFLAGS "$SRC_DIR/main.cpp" -o "$TARGET_DIR/release/$BINARY_NAME"
 echo "Done: $TARGET_DIR/release/$BINARY_NAME"
+```
+
+### `.make/build-windows.sh` (template, only when `AGENTS.md` names Windows)
+
+Requires the `mingw-w64` cross toolchain (`x86_64-w64-mingw32-g++`).
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/../projectname" && pwd)"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SRC_DIR="$ROOT_DIR/src"
+TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"
+BINARY_NAME="${BINARY_NAME:-projectname}"
+CXX_WIN="${CXX_WIN:-x86_64-w64-mingw32-g++}"
+CXXFLAGS="-std=c++20 -Wall -Wextra -Wpedantic -O2 -DNDEBUG -s -static -I$SRC_DIR"
+
+if ! command -v "$CXX_WIN" >/dev/null 2>&1; then
+    echo "error: $CXX_WIN not found (install mingw-w64)" >&2
+    exit 1
+fi
+
+mkdir -p "$TARGET_DIR/release"
+echo "Building $BINARY_NAME (windows release)..."
+$CXX_WIN $CXXFLAGS "$SRC_DIR/main.cpp" -o "$TARGET_DIR/release/$BINARY_NAME.exe"
+echo "Done: $TARGET_DIR/release/$BINARY_NAME.exe"
 ```
 
 ### `.make/run.sh` (template)
@@ -285,7 +374,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"
 BINARY_NAME="${BINARY_NAME:-projectname}"
-BIN="$TARGET_DIR/release/$BINARY_NAME"
+BIN="$TARGET_DIR/debug/$BINARY_NAME"
 
 if [ ! -x "$BIN" ]; then
     echo "Binary not found: $BIN" >&2
@@ -321,7 +410,7 @@ exec "$TARGET_DIR/test/${BINARY_NAME}-tests" "$@"
 
 ### `.make/install.sh` / `.make/uninstall.sh`
 
-Same convention as **skeleton-makefile** / **skeleton-go**: `build` and `install` are separate (no `install: build`); `install` / `uninstall` → `~/.local/bin` (optional `PREFIX`); system-wide via `.deb` (`package` — see **skeleton-deb**). Use `TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"` and `SRC="$TARGET_DIR/release/$BINARY_NAME"` (the same `target/release/` path every compiled skeleton uses). Prefer the full install/uninstall bodies from **skeleton-go** and `package.sh` from **skeleton-deb**.
+Same convention as **skeleton-makefile** / **skeleton-go**: building and installing are separate (no `install: build-linux`); `install` / `uninstall` → `~/.local/bin` (optional `PREFIX`) from the **release** binary; system-wide via `.deb` (`package`, then `install-system` / `uninstall-system` — see **skeleton-deb**). Use `TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"` and `SRC="$TARGET_DIR/release/$BINARY_NAME"` (the same `target/release/` path every compiled skeleton uses), with the hint `run make build-linux first`. Prefer the full install/uninstall bodies from **skeleton-go** and `package.sh`, `install-system.sh`, `uninstall-system.sh` from **skeleton-deb**.
 
 ### `.make/setup.sh` (Catch2 header)
 
@@ -365,7 +454,7 @@ rm -rf "$TARGET_DIR" "$REPO_ROOT/dist"
 
 ## Monorepo / CMake
 
-- **Monorepo**: each C++ component gets its own **`projectname/`** subtree with this layout; the git root **`Makefile`** delegates per component (see **skeleton-monorepo**). Each component owns its own **`target/`** at the component root (`<component>/target/release/`), so binaries from different components never share an output directory. Do not use one `target/` at the git root for several components.
+- **Monorepo**: each C++ component gets its own **`projectname/`** subtree with this layout; the git root **`Makefile`** delegates per component (see **skeleton-monorepo**). Each component owns its own **`target/`** at the component root (`<component>/target/debug/`, `<component>/target/release/`), so binaries from different components never share an output directory. Do not use one `target/` at the git root for several components.
 - **CMake**-primary repos are out of scope for this skeleton; if the user standardizes on CMake, prefer documenting **`cmake --build`** targets and optionally a thin **`Makefile`** facade — do not fight the existing generator without an explicit migration goal.
 
 ---
@@ -376,7 +465,7 @@ When scaffolding or reorganizing a complete C++ project, follow this chain in or
 
 1. **`skeleton-cpp`** — Establish `projectname/` (`src/`, `tests/`, `lib/`), root orchestrator + component `Makefile`, and `.make/` scripts
 2. **`skeleton-makefile`** — Verify opening lines, single alphabetical `.PHONY`, `grep+awk` help, and install conventions
-3. **`skeleton-deb`** — Wire `package` target and `.make/package.sh` for `.deb` output in `dist/`
+3. **`skeleton-deb`** — Wire `package`, `install-system`, `uninstall-system` and their `.make/` scripts (`.deb` in `dist/`)
 4. **`skeleton-gitignore`** — Add **SECRETS**, **CPP** (`target/`, `dist/`, `obj/`), **EDITORS**, and **OS**
 5. **`skeleton-readme`** — Create or update `README.md` and `README-PT.md`
 6. **`git-commit-suggest`** — Draft and run the `git commit` command
@@ -386,8 +475,8 @@ When scaffolding or reorganizing a complete C++ project, follow this chain in or
 - **skeleton-go** — Parallel “named subfolder + root orchestrator” mental model
 - **skeleton-rust** — Same orchestrator shape for a Cargo package (`projectname/`, `.cargo/`, `.make/`)
 - **skeleton-pascal** — Same orchestrator shape for a Free Pascal program (`projectname/src`, `target/`, `.make/`)
-- **skeleton-makefile** — Make opening lines, `.PHONY`, help, `.make/` delegation; for CLI binaries also use `install` / `uninstall`
-- **skeleton-deb** — `.deb` packaging (`package`, binary at `/usr/bin`)
+- **skeleton-makefile** — Make opening lines, `.PHONY`, help, `.make/` delegation, build profiles (debug / release / Windows); for CLI binaries also use `install` / `uninstall`
+- **skeleton-deb** — `.deb` packaging (`package`, `install-system` / `uninstall-system`, binary at `/usr/bin`)
 - **skeleton-gitignore** — Add **CPP** section for `target/`, `dist/`, `obj/`, artifacts
 - **skeleton-readme** — Documentation structure after layout is stable
 - **skeleton-monorepo** — When the C++ component is one part of a multi-language repo

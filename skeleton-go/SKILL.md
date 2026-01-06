@@ -20,7 +20,7 @@ project-name/              ← root: infrastructure only
 ├── go.sum
 ├── Makefile               ← orchestration
 ├── .make/                  ← build/test/install scripts
-├── target/                ← build output (`target/release/<binary>`, gitignored)
+├── target/                ← build output (`target/debug/`, `target/release/`, gitignored)
 ├── cfg/                   ← runtime config (optional)
 ├── docs/                  ← documentation (optional)
 ├── README.md
@@ -93,7 +93,7 @@ Before starting, determine the context:
 
 #### After
 - [ ] `go test ./...` passes
-- [ ] `go build -o target/release/project-name ./projectname/cmd/appname/` succeeds
+- [ ] `make build` (debug) and `make build-linux` (release) succeed
 - [ ] `go mod tidy` is clean
 - [ ] No unused imports
 - [ ] All `.go` files inside `projectname/`
@@ -102,7 +102,8 @@ Before starting, determine the context:
 - [ ] `.make/` scripts present and executable
 - [ ] `projectname/cmd/appname/main.go` ≤ 50 lines
 - [ ] `.gitignore` has `target/` and `dist/` (see **skeleton-gitignore**); a legacy `bin/` tree and `bin/.gitkeep` are removed
-- [ ] `make build` writes `target/release/<binary>`
+- [ ] `make build` writes `target/debug/<binary>`; `make build-linux` writes `target/release/<binary>`
+- [ ] `build-windows` exists only if the project's `AGENTS.md` names Windows
 - [ ] `.gitignore` leaves `projectname/` tracked — `/binary-name` + `!/binary-name/`, never a bare binary name; from the `go.mod` directory, `git check-ignore -v projectname/cmd/*/main.go` prints nothing
 - [ ] Commit with clear message
 
@@ -201,17 +202,17 @@ lint:
 	go vet ./...
 ```
 
-7. **Update .make/build.sh**:
+7. **Update the build scripts** — replace the old single `build.sh` with `.make/build.sh` (debug) and `.make/build-linux.sh` (release) from ## Canonical Layout, pointing `CMD_PATH` at `./projectname/cmd/<app>`:
 ```bash
 # Before: go build -o "$ROOT_DIR/bin/$BINARY_NAME" "./cmd/$BINARY_NAME"
-# After:
-go build -o "$TARGET_DIR/release/$BINARY_NAME" "./projectname/cmd/$BINARY_NAME"
+# After (build.sh):       go build -gcflags="all=-N -l" -o "$TARGET_DIR/debug/$BINARY_NAME" "$CMD_PATH"
+# After (build-linux.sh): GOOS=linux go build -trimpath -ldflags="..." -o "$TARGET_DIR/release/$BINARY_NAME" "$CMD_PATH"
 ```
 
 8. **Verify**:
 ```bash
 go test ./...
-go build -o target/release/project-name ./projectname/cmd/project-name/
+make build && make build-linux
 ```
 
 ---
@@ -270,7 +271,7 @@ import "github.com/user/project/projectname/pkg/types"
 7. **Verify**:
 ```bash
 go test ./...
-go build -o target/release/project-name ./projectname/cmd/appname/
+make build
 ```
 
 ---
@@ -305,7 +306,7 @@ touch projectname/pkg/types/types.go
 7. **Verify**:
 ```bash
 go test ./...
-go build -o target/release/project-name ./projectname/cmd/appname/
+make build
 ```
 
 ---
@@ -316,21 +317,7 @@ go build -o target/release/project-name ./projectname/cmd/appname/
 
 **Steps**:
 
-1. **Create .make/build.sh**:
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-
-BINARY_NAME="project-name"
-CMD_PATH="./projectname/cmd/appname"
-ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-TARGET_DIR="${TARGET_DIR:-$ROOT_DIR/target}"
-
-mkdir -p "$TARGET_DIR/release"
-cd "$ROOT_DIR"
-go build -o "$TARGET_DIR/release/$BINARY_NAME" "$CMD_PATH"
-echo "Binary ready at: $TARGET_DIR/release/$BINARY_NAME"
-```
+1. **Create `.make/build.sh` (debug) and `.make/build-linux.sh` (release)** from ## Canonical Layout → `.make/` — Automation Scripts. Add `.make/build-windows.sh` only if the project's `AGENTS.md` names Windows.
 
 2. **Create .make/test.sh**:
 ```bash
@@ -341,14 +328,14 @@ cd "$ROOT_DIR"
 go test -v ./...
 ```
 
-3. **Create .make/install.sh and .make/uninstall.sh** (see ## Canonical Layout below)
+3. **Create .make/install.sh and .make/uninstall.sh** (see ## Canonical Layout below), plus `.make/package.sh`, `.make/install-system.sh`, `.make/uninstall-system.sh` from **skeleton-deb**
 
 4. **Make executable**:
 ```bash
 chmod +x .make/*.sh
 ```
 
-5. **Create/replace Makefile** at project root — use the full template under ## Canonical Layout → ### Single Makefile (must include `MAKEFLAGS`, `.DEFAULT_GOAL := help`, grep+awk `help`, `install` / `uninstall`, and `package`).
+5. **Create/replace Makefile** at project root — use the full template under ## Canonical Layout → ### Single Makefile (must include `MAKEFLAGS`, `.DEFAULT_GOAL := help`, grep+awk `help`, `build` / `build-linux`, `install` / `uninstall`, `package`, and `install-system` / `uninstall-system`).
 
 ---
 
@@ -378,7 +365,7 @@ touch projectname/internal/validation/validation.go
 6. **Verify**:
 ```bash
 go test ./...
-go build -o target/release/project-name ./projectname/cmd/appname/
+make build
 ```
 
 ---
@@ -414,7 +401,7 @@ rm projectname/internal/utils.go
 7. **Verify**:
 ```bash
 go test ./...
-go build -o target/release/project-name ./projectname/cmd/appname/
+make build
 ```
 
 ---
@@ -464,24 +451,7 @@ func run() error {
 EOF
 ```
 
-4. **Create `.make/build.sh`**:
-```bash
-cat > .make/build.sh <<'EOF'
-#!/usr/bin/env bash
-set -euo pipefail
-
-BINARY_NAME="project-name"
-CMD_PATH="./projectname/cmd/appname"
-ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-TARGET_DIR="${TARGET_DIR:-$ROOT_DIR/target}"
-
-mkdir -p "$TARGET_DIR/release"
-cd "$ROOT_DIR"
-go build -o "$TARGET_DIR/release/$BINARY_NAME" "$CMD_PATH"
-echo "Binary ready at: $TARGET_DIR/release/$BINARY_NAME"
-EOF
-chmod +x .make/build.sh
-```
+4. **Create `.make/build.sh` (debug) and `.make/build-linux.sh` (release)** from ## Canonical Layout → `.make/` — Automation Scripts, then `chmod +x .make/*.sh`. Add `.make/build-windows.sh` only if the project's `AGENTS.md` names Windows.
 
 5. **Create `.make/test.sh`**:
 ```bash
@@ -499,8 +469,8 @@ chmod +x .make/test.sh
 
 7. **Verify**:
 ```bash
-go build -o target/release/project-name ./projectname/cmd/appname/
-./target/release/project-name
+make build
+./target/debug/project-name
 ```
 
 ---
@@ -573,7 +543,7 @@ projectname/
 - **`projectname/`** = All source code (cmd/internal/pkg)
 - **`cfg/`** = Runtime configuration defaults (optional)
 - **`.make/`** = Development automation scripts
-- **`target/`** = Build output (`target/release/<binary>`; whole directory gitignored, created by `make build`)
+- **`target/`** = Build output (`target/debug/<binary>` from `make build`, `target/release/<binary>` from `make build-linux`; whole directory gitignored)
 - **`testdata/`** = Test fixtures and data
 - Project root = infrastructure only: `go.mod`, `Makefile`, `README.md`
 
@@ -759,9 +729,9 @@ app/
 
 ```bash
 # Build
-make build
-# or directly
-go build -o target/release/project-name ./projectname/cmd/appname/
+make build             # debug → target/debug/project-name
+make build-linux       # release → target/release/project-name
+make build-windows     # release → target/release/project-name.exe (only if AGENTS.md names Windows)
 ```
 
 ```bash
@@ -773,11 +743,13 @@ go test -coverprofile=coverage.out ./...
 ```
 
 ```bash
-# Install / uninstall / package (build first — install and package do not depend on build)
-make build
+# Install / uninstall / package (release build first — none of these depend on build targets)
+make build-linux
 make install           # ~/.local/bin
 make uninstall         # ~/.local/bin
 make package           # .deb into dist/ (binary at /usr/bin)
+make install-system    # sudo dpkg -i the .deb
+make uninstall-system  # sudo dpkg -r the package
 ```
 
 ```bash
@@ -785,8 +757,8 @@ make package           # .deb into dist/ (binary at /usr/bin)
 make fmt                     # Format code
 make lint                    # Run linter
 make test                    # Run tests
-make build                   # Build binary
-./target/release/project-name --help    # Test it
+make build                   # Debug build
+./target/debug/project-name --help    # Test it
 ```
 
 ---
@@ -807,14 +779,17 @@ project-name/
 ├── go.sum                        ← Dependency checksums
 │
 ├── target/                       ← Build output (gitignored)
+│   ├── debug/
+│   │   └── project-name          ← Debug executable (make build)
 │   └── release/
-│       └── project-name          ← Executable after build
+│       └── project-name          ← Release executable (make build-linux)
 │
 ├── cfg/                          ← Configuration files (optional)
 │   └── config.yaml               ← Default configuration
 │
 ├── .make/                          ← Automation scripts
-│   ├── build.sh                  ← Build script (go build)
+│   ├── build.sh                  ← Debug build
+│   ├── build-linux.sh            ← Release build for Linux
 │   ├── test.sh                   ← Test script
 │   ├── install.sh                ← Install script
 │   └── uninstall.sh              ← Uninstall script
@@ -843,7 +818,7 @@ project-name/
             └── types_test.go
 ```
 
-> The directory name matches the project folder name with hyphens removed: `project-name` → `projectname`. Build: `go build -o target/release/project-name ./projectname/cmd/appname/`.
+> The directory name matches the project folder name with hyphens removed: `project-name` → `projectname`. Build with `make build` (debug) or `make build-linux` (release).
 
 ### Core Directories
 
@@ -852,13 +827,15 @@ project-name/
 **Purpose**: Store executable binaries after compilation.
 
 ```bash
-target/release/project-name   ← Compiled binary
-./target/release/project-name --help
+target/debug/project-name         ← Debug binary (make build) — used by make run
+target/release/project-name       ← Release binary (make build-linux) — used by install / package
+target/release/project-name.exe   ← Windows release (make build-windows; only if AGENTS.md names Windows)
+./target/debug/project-name --help
 ```
 
-**Note**: Ignore the whole `target/` directory in root `.gitignore` (see **skeleton-gitignore**). Nothing inside it is tracked; `make build` creates `target/release/` on demand.
+**Note**: Ignore the whole `target/` directory in root `.gitignore` (see **skeleton-gitignore**). Nothing inside it is tracked; the build scripts create `target/debug/` and `target/release/` on demand.
 
-**Migrating from `bin/`**: delete `bin/` (including `bin/.gitkeep`), replace `bin/*` / `!bin/.gitkeep` with `target/` in `.gitignore`, and point `.make/build.sh`, `install.sh`, `run`, and `package.sh` at `target/release/<binary>`.
+**Migrating from `bin/`**: delete `bin/` (including `bin/.gitkeep`), replace `bin/*` / `!bin/.gitkeep` with `target/` in `.gitignore`, split the old build script into `.make/build.sh` (debug → `target/debug/`) and `.make/build-linux.sh` (release → `target/release/`), and point `install.sh` and `package.sh` at `target/release/<binary>`.
 
 #### `cfg/` — Configuration Files (Optional)
 
@@ -881,15 +858,27 @@ Scripts execute Go commands directly — do not delegate to make. Always start w
 
 ```bash
 .make/
-├── build.sh       # Build binary to target/release/
-├── test.sh        # Run all tests
-├── clean.sh       # Remove target/ and dist/
-├── install.sh     # Install to ~/.local/bin (default) or $PREFIX/bin
-├── uninstall.sh   # Remove from ~/.local/bin (default) or $PREFIX/bin
-└── package.sh     # Build .deb into dist/ (binary at /usr/bin; see skeleton-deb)
+├── build.sh              # Debug build to target/debug/
+├── build-linux.sh        # Release build to target/release/
+├── build-windows.sh      # Release build to target/release/<binary>.exe (only if AGENTS.md names Windows)
+├── test.sh               # Run all tests
+├── clean.sh              # Remove target/ and dist/
+├── install.sh            # Install to ~/.local/bin (default) or $PREFIX/bin
+├── uninstall.sh          # Remove from ~/.local/bin (default) or $PREFIX/bin
+├── package.sh            # Build .deb into dist/ (binary at /usr/bin; see skeleton-deb)
+├── install-system.sh     # sudo dpkg -i the .deb (see skeleton-deb)
+└── uninstall-system.sh   # sudo dpkg -r the package (see skeleton-deb)
 ```
 
-**`.make/build.sh`**:
+Build profiles follow **skeleton-makefile** → Build Profiles. Go flags per profile:
+
+| Script | Flags | Output |
+|--------|-------|--------|
+| `build.sh` | `-gcflags="all=-N -l"` (no optimizations/inlining, debugger-friendly) | `target/debug/<binary>` |
+| `build-linux.sh` | `CGO_ENABLED=0 GOOS=linux`, `-trimpath`, `-ldflags="-s -w -X main.version=…"` | `target/release/<binary>` |
+| `build-windows.sh` | `CGO_ENABLED=0 GOOS=windows GOARCH=amd64`, same release flags | `target/release/<binary>.exe` |
+
+**`.make/build.sh`** (debug):
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
@@ -899,10 +888,48 @@ CMD_PATH="./projectname/cmd/appname"
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET_DIR="${TARGET_DIR:-$ROOT_DIR/target}"
 
+mkdir -p "$TARGET_DIR/debug"
+cd "$ROOT_DIR"
+go build -gcflags="all=-N -l" -o "$TARGET_DIR/debug/$BINARY_NAME" "$CMD_PATH"
+echo "Debug binary ready at: $TARGET_DIR/debug/$BINARY_NAME"
+```
+
+**`.make/build-linux.sh`** (release):
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+BINARY_NAME="project-name"
+CMD_PATH="./projectname/cmd/appname"
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+TARGET_DIR="${TARGET_DIR:-$ROOT_DIR/target}"
+VERSION="$(git -C "$ROOT_DIR" describe --tags --always --dirty 2>/dev/null || echo dev)"
+LDFLAGS="-s -w -X main.version=$VERSION"
+
 mkdir -p "$TARGET_DIR/release"
 cd "$ROOT_DIR"
-go build -o "$TARGET_DIR/release/$BINARY_NAME" "$CMD_PATH"
-echo "Binary ready at: $TARGET_DIR/release/$BINARY_NAME"
+CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="$LDFLAGS" -o "$TARGET_DIR/release/$BINARY_NAME" "$CMD_PATH"
+echo "Release binary ready at: $TARGET_DIR/release/$BINARY_NAME"
+```
+
+Drop `-X main.version=…` if `main` has no `version` variable.
+
+**`.make/build-windows.sh`** (release; create **only** when the project's `AGENTS.md` names Windows):
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+BINARY_NAME="project-name"
+CMD_PATH="./projectname/cmd/appname"
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+TARGET_DIR="${TARGET_DIR:-$ROOT_DIR/target}"
+VERSION="$(git -C "$ROOT_DIR" describe --tags --always --dirty 2>/dev/null || echo dev)"
+LDFLAGS="-s -w -X main.version=$VERSION"
+
+mkdir -p "$TARGET_DIR/release"
+cd "$ROOT_DIR"
+CGO_ENABLED=0 GOOS=windows GOARCH="${GOARCH:-amd64}" go build -trimpath -ldflags="$LDFLAGS" -o "$TARGET_DIR/release/$BINARY_NAME.exe" "$CMD_PATH"
+echo "Windows binary ready at: $TARGET_DIR/release/$BINARY_NAME.exe"
 ```
 
 **`.make/test.sh`**:
@@ -944,7 +971,7 @@ fi
 
 if [ ! -x "$SRC" ]; then
   echo "error: missing binary: $SRC" >&2
-  echo "hint:  run make build first" >&2
+  echo "hint:  run make build-linux first" >&2
   exit 1
 fi
 
@@ -1030,7 +1057,7 @@ go clean
 rm -rf "$ROOT_DIR/target" "$ROOT_DIR/dist"
 ```
 
-**`.make/package.sh`**: use the canonical script from **skeleton-deb** (binary → `/usr/bin` inside the `.deb`, output under `dist/`).
+**`.make/package.sh`**, **`.make/install-system.sh`**, **`.make/uninstall-system.sh`**: use the canonical scripts from **skeleton-deb** (release binary → `/usr/bin` inside the `.deb`, output under `dist/`, installed/removed with `dpkg`).
 
 #### `projectname/` — All Source Code
 
@@ -1087,7 +1114,7 @@ MAKEFLAGS += --no-print-directory
 
 .DEFAULT_GOAL := help
 
-.PHONY: build clean fmt help install lint package quality test uninstall
+.PHONY: build build-linux clean fmt help install install-system lint package quality test uninstall uninstall-system
 
 BINARY_NAME := project-name
 
@@ -1100,8 +1127,11 @@ help: ## Show available targets
 		| sort \
 		| awk 'BEGIN {FS = ":.*## "} {printf "  %-15s %s\n", $$1, $$2}'
 
-build: ## Build the binary
+build: ## Debug build into target/debug/
 	@./.make/build.sh
+
+build-linux: ## Release build for Linux into target/release/
+	@./.make/build-linux.sh
 
 test: ## Run tests
 	@./.make/test.sh
@@ -1117,19 +1147,32 @@ quality: fmt lint test ## Run all quality checks
 clean: ## Remove build artifacts
 	@./.make/clean.sh
 
-install: ## Install to ~/.local/bin (requires prior make build)
+install: ## Install to ~/.local/bin (requires prior make build-linux)
 	@./.make/install.sh
 
 uninstall: ## Remove from ~/.local/bin (sudo only if needed)
 	@./.make/uninstall.sh
 
-package: ## Build a .deb into dist/ (requires prior make build)
+package: ## Build a .deb into dist/ (requires prior make build-linux)
 	@./.make/package.sh
+
+install-system: ## Install the .deb system-wide (requires prior make package)
+	@./.make/install-system.sh
+
+uninstall-system: ## Remove the system-wide .deb package
+	@./.make/uninstall-system.sh
+```
+
+When the project's `AGENTS.md` names Windows, also add (and list `build-windows` in `.PHONY`):
+
+```makefile
+build-windows: ## Release build for Windows into target/release/
+	@./.make/build-windows.sh
 ```
 
 **Key principles**:
 - Root Makefile is the single entry point for all operations
-- `build` and `test` delegate to `.make/` scripts
+- `build` (debug), `build-linux` (release), and `test` delegate to `.make/` scripts
 - `lint`, `fmt` run Go commands directly; `clean` delegates to `.make/clean.sh` (removes `target/` and `dist/`)
 - `quality` groups the quick checks and tests (`fmt + lint + test`)
 
@@ -1588,7 +1631,7 @@ make build
 ./.make/build.sh
 ```
 
-The `.make/build.sh` script always uses `-o "$TARGET_DIR/release/$BINARY_NAME"`, guaranteeing the binary goes to `target/release/`.
+The `.make/build*.sh` scripts always pass `-o` (`target/debug/` for `build.sh`, `target/release/` for `build-linux.sh` / `build-windows.sh`), so no binary lands in the source tree.
 
 As a safety net, ignore only a file with the binary name next to `.gitignore`, and keep a directory of that exact name tracked:
 ```gitignore
@@ -1646,15 +1689,15 @@ When creating or migrating a complete Go project, follow the canonical order:
 
 1. **`skeleton-go`** — Establish `go.mod` at root and source under `projectname/` (`cmd/`, `internal/`, `pkg/`)
 2. **`skeleton-makefile`** — Verify opening lines, single alphabetical `.PHONY`, `grep+awk` help, `.make/` delegation, and `install` / `uninstall`
-3. **`skeleton-deb`** — Wire `package` target and `.make/package.sh` for `.deb` output under `dist/`
+3. **`skeleton-deb`** — Wire `package`, `install-system`, `uninstall-system` and their `.make/` scripts (`.deb` under `dist/`, installed via `dpkg`)
 4. **`skeleton-gitignore`** — `.gitignore` with **SECRETS**, **GO** (`target/`, `dist/`, `/binary-name`, `!/binary-name/`), **EDITORS**, and **OS**; verify `git check-ignore -v projectname/cmd/*/main.go` prints nothing
 5. **`skeleton-readme`** — `README.md` and `README-PT.md` with identical section order
 6. **`git-commit-suggest`** — Draft and run the `git commit` command
 
 ## Related Skills
 
-- **skeleton-makefile** — Opening lines, `.PHONY`, grep+awk help, `.make/` delegation, install convention
-- **skeleton-deb** — `.deb` packaging (`package`, binary at `/usr/bin`)
+- **skeleton-makefile** — Opening lines, `.PHONY`, grep+awk help, `.make/` delegation, build profiles, install convention
+- **skeleton-deb** — `.deb` packaging (`package`, `install-system` / `uninstall-system`, binary at `/usr/bin`)
 - **skeleton-readme** — README content, section order, bilingual sync, Development targets
 - **skeleton-gitignore** — Bring `.gitignore` up to standard after reorganization
 - **skeleton-monorepo** — Multi-language monorepos with Go as one component

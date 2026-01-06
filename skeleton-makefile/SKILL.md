@@ -51,7 +51,8 @@ Before starting, determine the context:
 
 **After:**
 - [ ] `make help` shows all expected targets
-- [ ] `make build` produces the expected output
+- [ ] `make build` produces the expected output (the debug build, when the toolchain has one — see **## Build Profiles**)
+- [ ] `make build-linux` produces the release binary (compiled projects)
 - [ ] `make test` runs and passes
 - [ ] `make quality` runs without errors
 - [ ] `make clean` removes build artifacts
@@ -118,10 +119,13 @@ Steps:
 1. Replace the entire `help` target body with the grep+awk block above.
 2. Add `## description` inline comments to every target that should appear in help:
    ```makefile
-   build: ## Build binary
-   install: ## Install to ~/.local/bin (requires prior make build)
+   build: ## Debug build into target/debug/
+   build-linux: ## Release build for Linux into target/release/
+   install: ## Install to ~/.local/bin (requires prior make build-linux)
    uninstall: ## Remove from ~/.local/bin (sudo only if needed)
-   package: ## Build a .deb into dist/ (requires prior make build; compiled CLIs)
+   package: ## Build a .deb into dist/ (requires prior make build-linux; compiled CLIs)
+   install-system: ## Install the .deb system-wide (requires prior make package)
+   uninstall-system: ## Remove the system-wide .deb package
    lint: ## Run linter
    fmt: ## Format code
 ```
@@ -151,7 +155,7 @@ clean:
 
 **After:**
 ```makefile
-.PHONY: build clean help install lint package test uninstall version
+.PHONY: build build-linux clean help install install-system lint package test uninstall uninstall-system version
 ```
 
 Steps:
@@ -168,7 +172,7 @@ Steps:
 
 **Before:**
 ```makefile
-build:
+build-linux:
 	@echo "Building $(BINARY_NAME)..."
 	@mkdir -p target/release
 	@CGO_ENABLED=0 go build \
@@ -180,11 +184,11 @@ build:
 
 **After:**
 ```makefile
-build: ## Build binary
-	@./.make/build.sh
+build-linux: ## Release build for Linux into target/release/
+	@./.make/build-linux.sh
 ```
 
-And `.make/build.sh`:
+And `.make/build-linux.sh`:
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
@@ -210,20 +214,26 @@ Steps:
 5. Replace the target body with `@./.make/script-name.sh`.
 6. Variables that were in the Makefile (BINARY_NAME, VERSION, etc.) move into the script as local variables.
 
-Common scripts to extract: `build.sh`, `test.sh`, `install.sh`, `uninstall.sh`, `setup.sh`.
+Common scripts to extract: `build.sh`, `build-linux.sh`, `test.sh`, `install.sh`, `uninstall.sh`, `setup.sh`.
 
 **Install / uninstall convention** (Makefile targets + `.make/install.sh` / `.make/uninstall.sh`):
 
-`build` and `install` are **separate**. Do **not** declare `install: build` — `make install` only copies an already-built binary. Run `make build` first; if the binary is missing, `install.sh` should error with a hint to build. Do **not** pick the install path from `id -u`. Escalate with `sudo` only for the copy/remove when the destination is not writable (never compile under sudo).
+Building and installing are **separate**. Do **not** declare `install: build-linux` (or `install: build`) — `make install` only copies an already-built **release** binary from `target/release/`. Run `make build-linux` first; if the binary is missing, `install.sh` should error with a hint to run it. Do **not** pick the install path from `id -u`. Escalate with `sudo` only for the copy/remove when the destination is not writable (never compile under sudo).
 
-Do **not** add `install-system` / `uninstall-system` or `SYSTEM=1` → `/usr/local/bin`. System-wide install for **compiled** CLIs is via a `.deb` (`make package`) — see **skeleton-deb**.
+System-wide install for **compiled** CLIs goes through the `.deb`: `make install-system` runs `sudo dpkg -i` on the package in `dist/` (requires prior `make package`), and `make uninstall-system` runs `sudo dpkg -r`. Never copy binaries into `/usr/local/bin` or `/usr/bin` from Make, and do not add `SYSTEM=1` branches to `install.sh`. Scripts and the `.deb` contract live in **skeleton-deb**.
 
 ```makefile
-install: ## Install to ~/.local/bin (requires prior make build)
+install: ## Install to ~/.local/bin (requires prior make build-linux)
 	@./.make/install.sh
 
 uninstall: ## Remove from ~/.local/bin (sudo only if needed)
 	@./.make/uninstall.sh
+
+install-system: ## Install the .deb system-wide (requires prior make package)
+	@./.make/install-system.sh
+
+uninstall-system: ## Remove the system-wide .deb package
+	@./.make/uninstall-system.sh
 ```
 
 | Target / env | Destination |
@@ -232,11 +242,13 @@ uninstall: ## Remove from ~/.local/bin (sudo only if needed)
 | `PREFIX=/opt/foo make install` | `$PREFIX/bin` |
 | `make uninstall` (default) | `~/.local/bin` |
 | `PREFIX=/opt/foo make uninstall` | `$PREFIX/bin` |
-| `make package` (compiled CLIs) | `.deb` with binary at `/usr/bin` (see **skeleton-deb**) |
+| `make package` (compiled CLIs) | `.deb` in `dist/` with binary at `/usr/bin` (see **skeleton-deb**) |
+| `make install-system` (compiled CLIs) | `sudo dpkg -i dist/<package>_*.deb` → `/usr/bin` |
+| `make uninstall-system` (compiled CLIs) | `sudo dpkg -r <package>` |
 
 Prefer the invoking user's home when the script runs under `sudo` (`SUDO_USER` → `getent passwd`). Use `install -D -m 755` for the copy. Under sudo, if the destination is inside the user's home, install as that user (`sudo -u "$SUDO_USER" install …`).
 
-Language skeletons (skeleton-go, skeleton-python, etc.) ship the full install/uninstall scripts; keep this rule when writing or updating them. (Python may use `install: setup` for the venv — that is not a `build` dependency.) Compiled CLI skeletons also wire `package` per **skeleton-deb**.
+Language skeletons (skeleton-go, skeleton-python, etc.) ship the full install/uninstall scripts; keep this rule when writing or updating them. (Python may use `install: setup` for the venv — that is not a `build` dependency, and Python has no `install-system`.) Compiled CLI skeletons also wire `package`, `install-system`, and `uninstall-system` per **skeleton-deb**.
 
 ---
 
@@ -268,7 +280,8 @@ Language-specific variable patterns (Go's `BINARY_NAME`, `LDFLAGS`, `VERSION`; R
 
 ### Migration Rules
 
-- **One canonical target per action — never add target aliases** (for example: no `deb: package`, `format: fmt`, or `tests: test`). Rename non-standard targets directly to the canonical name, update scripts and README references, and remove redundant aliases (`deb`) along with `install-system` / `uninstall-system` (and `SYSTEM=1` in install/uninstall scripts; system-wide install is via `.deb` — see **skeleton-deb**)
+- **One canonical target per action — never add target aliases** (for example: no `deb: package`, `format: fmt`, or `tests: test`). Rename non-standard targets directly to the canonical name, update scripts and README references, and remove redundant aliases (`deb`). Legacy `install-system` / `uninstall-system` that copy into `/usr/local/bin` (or `SYSTEM=1` branches in install/uninstall scripts) are rewritten to the `.deb`-based scripts from **skeleton-deb**
+- **Legacy single `build` that produced a release binary** — split it into `build` (debug → `target/debug/`) and `build-linux` (release → `target/release/`) per **## Build Profiles**, and point `install` / `package` hints at `make build-linux`
 - Always test `make help` after converting the help target — if grep finds nothing, check that `##` comments are on the correct targets
 - Scripts in `.make/` must be executable (`chmod +x`) before the Makefile delegates to them
 - Do not add targets that are not needed by the project — migrate to the standard, not beyond it
@@ -301,7 +314,7 @@ quality: ## Run all quality checks
 
 `quality` is a meta-target grouping all quality checks (format, lint, type-check, vet — varies by language). See the language skeleton for the specific composition.
 
-Language-specific targets (`fmt`, `lint`, `vet`, `typecheck`, `setup`, `install`, `uninstall`, `package`, `version`, `flash`, `monitor`, etc.) are defined in each respective skeleton.
+Language-specific targets (`build-linux`, `build-windows`, `fmt`, `lint`, `vet`, `typecheck`, `setup`, `install`, `uninstall`, `package`, `install-system`, `uninstall-system`, `version`, `flash`, `monitor`, etc.) are defined in each respective skeleton; build profiles follow **### Build Profiles** below.
 
 **Complete generic example** (project without a specific language skeleton):
 
@@ -396,6 +409,26 @@ test: ## Run tests
 ```
 
 The `@` prefix suppresses echoing the command. Scripts start with `#!/usr/bin/env bash` and `set -euo pipefail`.
+
+### Build Profiles
+
+Compiled projects (Go, C++, Rust, Pascal) separate the everyday development build from the shippable one. Development happens on Linux, so bare `make build` is the fast debug build; release builds are named per target OS.
+
+| Target | Profile | Output | When it exists |
+|--------|---------|--------|----------------|
+| `build` | debug (symbols, no optimization/stripping) | `target/debug/<binary>` | Always, when the toolchain has a debug profile |
+| `build-linux` | release (optimized, stripped) | `target/release/<binary>` | Always for compiled projects |
+| `build-windows` | release, cross-compiled | `target/release/<binary>.exe` | **Only** when the project's `AGENTS.md` names Windows as a supported platform |
+
+Rules:
+
+- **`build` never writes `target/release/`.** `run` executes `target/debug/<binary>` (requires prior `make build`).
+- **`install`, `package`, and everything downstream consume `target/release/<binary>`** and hint `run make build-linux first` when it is missing.
+- **Windows is opt-in per project.** Before adding `build-windows` (and its `.make/build-windows.sh`), read the project's `AGENTS.md`. If it does not mention Windows, do not add the target, script, toolchain checks, or README lines for it. When migrating, remove a `build-windows` that has no matching `AGENTS.md` reference only after confirming with the user.
+- **No debug profile** (interpreted languages, firmware toolchains such as PlatformIO): keep a single `build` with the toolchain's normal output; do not invent `build-linux`.
+- Each script owns one profile: `.make/build.sh` (debug), `.make/build-linux.sh`, `.make/build-windows.sh`. Shared variables (binary name, version) are duplicated as local variables or sourced from one small helper; never make `build-linux` call `build`.
+
+The per-language compiler flags for each profile live in the language skeleton (**skeleton-go**, **skeleton-cpp**, **skeleton-rust**, **skeleton-pascal**).
 
 **What stays inline** (single-line targets):
 

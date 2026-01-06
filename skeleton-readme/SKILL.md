@@ -117,12 +117,15 @@ Add the section before `## Contributing` (if present) or before `## License`.
 ## Development
 
 ```bash
-make build           # Compile binary to target/release/project-name
+make build           # Debug build into target/debug/project-name
+make build-linux     # Release build into target/release/project-name
 make test            # Run all tests
 make quality         # Format, vet, lint, and test
 make install         # Install binary to ~/.local/bin
 make uninstall       # Remove from ~/.local/bin
 make package         # Build .deb into dist/ (binary at /usr/bin)
+make install-system  # Install the .deb system-wide (dpkg)
+make uninstall-system # Remove the system-wide package
 ```
 ```
 
@@ -144,12 +147,15 @@ make uninstall       # Remove from ~/.local/bin
 ## Development
 
 ```bash
-make build             # Compile binary to target/release/projectname
+make build             # Debug build into target/debug/projectname
+make build-linux       # Release build into target/release/projectname
 make test              # Build and run tests
 make quality           # Format, lint, and test
 make install           # Install binary to ~/.local/bin
 make uninstall         # Remove from ~/.local/bin
 make package           # Build .deb into dist/ (binary at /usr/bin)
+make install-system    # Install the .deb system-wide (dpkg)
+make uninstall-system  # Remove the system-wide package
 ```
 ```
 
@@ -158,12 +164,15 @@ make package           # Build .deb into dist/ (binary at /usr/bin)
 ## Development
 
 ```bash
-make build             # Release-build into target/release/projectname
+make build             # Debug build into target/debug/projectname
+make build-linux       # Release build into target/release/projectname
 make test              # Run cargo test
 make quality           # Format, clippy, and test
 make install           # Install binary to ~/.local/bin
 make uninstall         # Remove from ~/.local/bin
 make package           # Build .deb into dist/ (binary at /usr/bin)
+make install-system    # Install the .deb system-wide (dpkg)
+make uninstall-system  # Remove the system-wide package
 ```
 ```
 
@@ -172,12 +181,15 @@ make package           # Build .deb into dist/ (binary at /usr/bin)
 ## Development
 
 ```bash
-make build             # Compile the program into target/release/projectname
+make build             # Debug build into target/debug/projectname
+make build-linux       # Release build into target/release/projectname
 make test              # Compile and run tests
 make quality           # Format, lint, and test
 make install           # Install binary to ~/.local/bin
 make uninstall         # Remove from ~/.local/bin
 make package           # Build .deb into dist/ (binary at /usr/bin)
+make install-system    # Install the .deb system-wide (dpkg)
+make uninstall-system  # Remove the system-wide package
 ```
 ```
 
@@ -220,7 +232,7 @@ After:
 projectname/
 ├── cmd/project-name/    # Go entry point
 └── internal/            # Internal packages
-target/                  # Build output (target/release/)
+target/                  # Build output (target/debug/, target/release/)
 .make/                   # Build and install scripts
 ```
 
@@ -384,7 +396,7 @@ Always include the "Build from Source" path — it works for every environment. 
 ```bash
 git clone https://github.com/username/project-name.git
 cd project-name
-make build
+make build-linux
 ```
 
 Install to `~/.local/bin` (default), or set `PREFIX` for a custom prefix. System-wide install for compiled CLIs is via a `.deb`:
@@ -392,8 +404,9 @@ Install to `~/.local/bin` (default), or set `PREFIX` for a custom prefix. System
 ```bash
 make install
 make uninstall
-make package   # compiled CLIs only — see Development
-sudo dpkg -i dist/*.deb
+make package            # compiled CLIs only — see Development
+make install-system     # sudo dpkg -i the .deb
+make uninstall-system   # sudo dpkg -r the package
 ```
 
 ### Using Go Install
@@ -403,7 +416,7 @@ go install github.com/username/project-name/cmd/project-name@latest
 ```
 ````
 
-Install path convention: `make install` / `make uninstall` → `~/.local/bin`; optional `PREFIX=/opt/foo` → `$PREFIX/bin`. System-wide install for compiled CLIs is via `make package` (binary at `/usr/bin` inside the `.deb` — see **skeleton-deb**). Do not pick the path from `id -u`. Do not document `install-system` / `uninstall-system`. `build` and `install` are separate — for compiled projects, `make build` goes before `make install` (and before `make package`). For Python projects, `make setup` goes before `make install`.
+Install path convention: `make install` / `make uninstall` → `~/.local/bin`; optional `PREFIX=/opt/foo` → `$PREFIX/bin`. System-wide install for compiled CLIs is via `make package` then `make install-system` / `make uninstall-system` (`dpkg`; binary at `/usr/bin` inside the `.deb` — see **skeleton-deb**). Do not pick the path from `id -u`. Building and installing are separate — for compiled projects, the Installation path uses `make build-linux` (release) before `make install` and `make package`; `make build` is the debug build for development. Document `make build-windows` only when the project's `AGENTS.md` names Windows. For Python projects, `make setup` goes before `make install`.
 
 ---
 
@@ -416,7 +429,7 @@ The minimum path from nothing to first successful output. Under 10 lines includi
 
 ```bash
 make build
-./target/release/project-name --help
+./target/debug/project-name --help
 ```
 ````
 
@@ -514,12 +527,15 @@ Always include this section. It shows the make targets a contributor needs to kn
 ## Development
 
 ```bash
-make build           # Compile binary to target/release/project-name
+make build           # Debug build into target/debug/project-name
+make build-linux     # Release build into target/release/project-name
 make test            # Run all tests
 make quality         # Format, vet, lint, and test
 make install         # Install binary to ~/.local/bin
 make uninstall       # Remove from ~/.local/bin
 make package         # Build .deb into dist/ (binary at /usr/bin)
+make install-system  # Install the .deb system-wide (dpkg)
+make uninstall-system # Remove the system-wide package
 ```
 ````
 
@@ -541,12 +557,15 @@ make uninstall       # Remove from ~/.local/bin
 ## Development
 
 ```bash
-make build             # Compile binary to target/release/projectname
+make build             # Debug build into target/debug/projectname
+make build-linux       # Release build into target/release/projectname
 make test              # Build and run tests
 make quality           # Format, lint, and test
 make install           # Install binary to ~/.local/bin
 make uninstall         # Remove from ~/.local/bin
 make package           # Build .deb into dist/ (binary at /usr/bin)
+make install-system    # Install the .deb system-wide (dpkg)
+make uninstall-system  # Remove the system-wide package
 ```
 ````
 
@@ -555,12 +574,15 @@ make package           # Build .deb into dist/ (binary at /usr/bin)
 ## Development
 
 ```bash
-make build             # Release-build into target/release/projectname
+make build             # Debug build into target/debug/projectname
+make build-linux       # Release build into target/release/projectname
 make test              # Run cargo test
 make quality           # Format, clippy, and test
 make install           # Install binary to ~/.local/bin
 make uninstall         # Remove from ~/.local/bin
 make package           # Build .deb into dist/ (binary at /usr/bin)
+make install-system    # Install the .deb system-wide (dpkg)
+make uninstall-system  # Remove the system-wide package
 ```
 ````
 
@@ -569,12 +591,15 @@ make package           # Build .deb into dist/ (binary at /usr/bin)
 ## Development
 
 ```bash
-make build             # Compile the program into target/release/projectname
+make build             # Debug build into target/debug/projectname
+make build-linux       # Release build into target/release/projectname
 make test              # Compile and run tests
 make quality           # Format, lint, and test
 make install           # Install binary to ~/.local/bin
 make uninstall         # Remove from ~/.local/bin
 make package           # Build .deb into dist/ (binary at /usr/bin)
+make install-system    # Install the .deb system-wide (dpkg)
+make uninstall-system  # Remove the system-wide package
 ```
 ````
 
@@ -720,7 +745,7 @@ This project is licensed under the MIT License — see [LICENSE](LICENSE) for de
 - **skeleton-platformio** — PlatformIO (ESP32/ESP8266) layout and make targets
 - **skeleton-monorepo** — Root README for multi-component repos
 - **skeleton-makefile** — Make targets in Development (`install` / `uninstall`)
-- **skeleton-deb** — `.deb` packaging (`package`) documented for compiled CLIs
+- **skeleton-deb** — `.deb` packaging (`package`, `install-system` / `uninstall-system`) documented for compiled CLIs
 - **skeleton-gitignore** — Usually applied just before this skill in the scaffold chain
 - **skeleton-scaffold** — Chains this skill after layout, makefile, deb (for compiled CLIs), and gitignore
 - **spec-write** — Defines bootstrap README stubs (`001`) vs full documentation specs (`NNN`)

@@ -8,7 +8,7 @@ shared: true
 
 # Pascal Skeleton
 
-Unified skill for organizing Free Pascal projects that use a **root orchestrator Makefile** plus a **named subdirectory** (`projectname/`) holding all source. Automation lives in **`.make/`** at the repository root; all build output goes to **`target/`** at the repository root: the program in **`target/release/`**, the test program in **`target/test/`**, and compiled units in **`target/units/`**. Root `Makefile` delegates with `$(MAKE) -C projectname`; the component `Makefile` invokes `../.make/*.sh`.
+Unified skill for organizing Free Pascal projects that use a **root orchestrator Makefile** plus a **named subdirectory** (`projectname/`) holding all source. Automation lives in **`.make/`** at the repository root; all build output goes to **`target/`** at the repository root: the debug program in **`target/debug/`**, the release program in **`target/release/`**, the test program in **`target/test/`**, and compiled units in **`target/units/`**. Root `Makefile` delegates with `$(MAKE) -C projectname`; the component `Makefile` invokes `../.make/*.sh`.
 
 This is the same shape as **skeleton-cpp** and **skeleton-rust**. **skeleton-go** also keeps infrastructure at the root and source under `projectname/`, but Go uses one Makefile because `go.mod` stays at the root. Pascal does not: both Makefiles exist, and neither runs `fpc` itself.
 
@@ -20,7 +20,7 @@ This is the same shape as **skeleton-cpp** and **skeleton-rust**. **skeleton-go*
 project-name/                    ← git root (kebab-case repo folder)
 ├── Makefile                     ← orchestrator: $(MAKE) -C projectname
 ├── .make/                       ← shell scripts (see below)
-├── target/                      ← build output (gitignored): release/, test/, units/
+├── target/                      ← build output (gitignored): debug/, release/, test/, units/
 ├── README.md
 └── projectname/                 ← component root (hyphens removed from project-name)
     ├── Makefile                 ← delegates to ../.make/*.sh
@@ -35,20 +35,19 @@ project-name/                    ← git root (kebab-case repo folder)
 
 - **`project-name`**: repository directory (often kebab-case).
 - **`projectname`**: inner component directory — ASCII only, hyphens removed (`my-app` → `myapp`).
-- **Program identifier and binary basename**: the same string as the directory, `projectname`. It must be a Pascal identifier (letter or underscore, then letters, digits, underscores). The executable appears as `target/release/projectname`.
+- **Program identifier and binary basename**: the same string as the directory, `projectname`. It must be a Pascal identifier (letter or underscore, then letters, digits, underscores). The executable appears as `target/debug/projectname` and `target/release/projectname`.
 
 ## Conventions
 
 - **Dialect**: **ObjFPC** (`-Mobjfpc`). If the existing sources use `{$MODE DELPHI}` or `-Mdelphi`, keep that mode in `FPCFLAGS` instead of rewriting the dialect.
 - **Compiler**: `fpc` on `PATH`. Do not vendor the compiler. Do not call `lazbuild`; a `.lpi` file is only a detection signal.
-- **Build**: `make build` runs `fpc` on `src/main.pas` and writes `target/release/projectname`. Unit output (`-FU`) goes to `target/units/`.
+- **Build**: `make build` runs `fpc` on `src/main.pas` with debug info and writes `target/debug/projectname`; `make build-linux` writes the optimized, stripped `target/release/projectname`. Unit output (`-FU`) goes to `target/units/` (debug) or `target/units/release/` (release). See **skeleton-makefile** → Build Profiles.
+- **Windows**: `make build-windows` cross-compiles to `target/release/projectname.exe` and exists **only** when the project's `AGENTS.md` names Windows.
 - **Tests**: compile `tests/test_main.pas` into `target/test/projectname-tests` and run it. Pass `-Fu` so tests can use units in `src/`. Do not compile `main.pas` into the test program — it is a program, not a unit. Domain code that tests must call lives in units under `src/`.
-- **Check**: compile `src/main.pas` with warnings treated as errors (`-Sew`) into `target/units/`, not into `target/release/`.
+- **Check**: compile `src/main.pas` with warnings treated as errors (`-Sew`) into `target/units/`, not into `target/debug/` or `target/release/`.
 - **Lint**: same compile with warnings and hints treated as errors (`-Sehw`).
 - **Format**: **`ptop`** on `*.pas`, `*.pp`, `*.inc`, and `*.lpr` under `src/` and `tests/`.
 - **Quality**: **`ptop`**, then lint, then test. Stop on the first failure.
-- **On Windows** the compiler may append `.exe`. Set `BINARY_NAME` to the filename `fpc` actually wrote before install.
-
 ## Context Detection
 
 1. **Signals** (any suggest Pascal): `*.pas`, `*.pp`, `*.inc`, `*.lpr`, `*.lpi`, `fpc.cfg`.
@@ -80,7 +79,8 @@ project-name/                    ← git root (kebab-case repo folder)
 
 #### After
 
-- [ ] `make build` produces `target/release/<binary>`
+- [ ] `make build` produces `target/debug/<binary>` and `make build-linux` produces `target/release/<binary>`
+- [ ] `build-windows` exists only if the project's `AGENTS.md` names Windows
 - [ ] `make test` passes
 - [ ] `make quality` passes where `fpc` and `ptop` are installed
 - [ ] **skeleton-gitignore** includes a **PASCAL** section (`target/`, `*.ppu`, `*.o`, `dist/`)
@@ -170,7 +170,7 @@ MAKEFLAGS += --no-print-directory
 
 .DEFAULT_GOAL := help
 
-.PHONY: build check clean fmt help install lint package quality run setup test uninstall
+.PHONY: build build-linux check clean fmt help install install-system lint package quality run setup test uninstall uninstall-system
 
 help: ## Show available targets
 	@$(MAKE) -C projectname help
@@ -178,10 +178,13 @@ help: ## Show available targets
 setup: ## Check that fpc is on PATH
 	@$(MAKE) -C projectname setup
 
-build: ## Compile the program into target/release/
+build: ## Debug build into target/debug/
 	@$(MAKE) -C projectname build
 
-run: ## Run the program
+build-linux: ## Release build for Linux into target/release/
+	@$(MAKE) -C projectname build-linux
+
+run: ## Run the debug program
 	@$(MAKE) -C projectname run
 
 test: ## Compile and run tests
@@ -199,14 +202,20 @@ fmt: ## Format with ptop
 quality: ## fmt + lint + test
 	@$(MAKE) -C projectname quality
 
-install: ## Install to ~/.local/bin (requires prior make build)
+install: ## Install to ~/.local/bin (requires prior make build-linux)
 	@$(MAKE) -C projectname install
 
 uninstall: ## Remove from ~/.local/bin (sudo only if needed)
 	@$(MAKE) -C projectname uninstall
 
-package: ## Build a .deb into dist/ (requires prior make build)
+package: ## Build a .deb into dist/ (requires prior make build-linux)
 	@$(MAKE) -C projectname package
+
+install-system: ## Install the .deb system-wide (requires prior make package)
+	@$(MAKE) -C projectname install-system
+
+uninstall-system: ## Remove the system-wide .deb package
+	@$(MAKE) -C projectname uninstall-system
 
 clean: ## Remove target/ and dist/
 	@$(MAKE) -C projectname clean
@@ -220,7 +229,7 @@ MAKEFLAGS += --no-print-directory
 
 .DEFAULT_GOAL := help
 
-.PHONY: build check clean fmt help install lint package quality run setup test uninstall
+.PHONY: build build-linux check clean fmt help install install-system lint package quality run setup test uninstall uninstall-system
 
 help: ## Show available targets
 	@echo "projectname - Available targets"
@@ -232,23 +241,32 @@ help: ## Show available targets
 setup: ## Check that fpc is on PATH
 	@../.make/setup.sh
 
-build: ## Compile the program into target/release/
+build: ## Debug build into target/debug/
 	@../.make/build.sh
 
-run: ## Run the program
+build-linux: ## Release build for Linux into target/release/
+	@../.make/build-linux.sh
+
+run: ## Run the debug program
 	@../.make/run.sh
 
 test: ## Compile and run tests
 	@../.make/test.sh
 
-install: ## Install to ~/.local/bin (requires prior make build)
+install: ## Install to ~/.local/bin (requires prior make build-linux)
 	@../.make/install.sh
 
 uninstall: ## Remove from ~/.local/bin (sudo only if needed)
 	@../.make/uninstall.sh
 
-package: ## Build a .deb into dist/ (requires prior make build)
+package: ## Build a .deb into dist/ (requires prior make build-linux)
 	@../.make/package.sh
+
+install-system: ## Install the .deb system-wide (requires prior make package)
+	@../.make/install-system.sh
+
+uninstall-system: ## Remove the system-wide .deb package
+	@../.make/uninstall-system.sh
 
 check: ## Compile with warnings as errors
 	@../.make/check.sh
@@ -267,6 +285,18 @@ clean: ## Remove target/ and dist/
 ```
 Paths assume **`projectname/Makefile`** is one level below the repo root; **`.make/`** lives next to the orchestrator **`Makefile`**.
 
+**Windows (opt-in)**: only when the project's `AGENTS.md` names Windows, add `build-windows` to both Makefiles (and to `.PHONY`) and create `.make/build-windows.sh`:
+
+```makefile
+# root
+build-windows: ## Release build for Windows into target/release/
+	@$(MAKE) -C projectname build-windows
+
+# projectname/Makefile
+build-windows: ## Release build for Windows into target/release/
+	@../.make/build-windows.sh
+```
+
 ### Script environment variables
 
 Every script starts with:
@@ -283,11 +313,11 @@ Use:
   (replace **`projectname`**).
 - **`REPO_ROOT`**: repository root (parent of **`projectname/`**):
   `REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"`
-- **`TARGET_DIR`**: defaults to **`"$REPO_ROOT/target"`**. The program goes to `$TARGET_DIR/release/`, the test program to `$TARGET_DIR/test/`, and units to `$TARGET_DIR/units/`.
+- **`TARGET_DIR`**: defaults to **`"$REPO_ROOT/target"`**. The debug program goes to `$TARGET_DIR/debug/`, the release program to `$TARGET_DIR/release/`, the test program to `$TARGET_DIR/test/`. Units: `$TARGET_DIR/units/` (debug, test, check, lint), `$TARGET_DIR/units/release/` (Linux release), `$TARGET_DIR/units/win64/` (Windows release) — separate so optimized and debug `.ppu` files never mix.
 - **`BINARY_NAME`**: executable basename (default **`projectname`**).
 - **`FPC="${FPC:-fpc}"`**
 - **`SRC`**: `"$ROOT_DIR/src/main.pas"` for the program; `"$ROOT_DIR/tests/test_main.pas"` for tests.
-- Shared flags: `-Mobjfpc -Sc`. Build adds `-O2 -Xs`. Unit output is always `-FU"$TARGET_DIR/units"`. The program search path for tests is `-Fu"$ROOT_DIR/src"`.
+- Shared flags: `-Mobjfpc -Sc`. Debug build adds `-g -gl -O-`; release builds add `-O2 -Xs`. The program search path for tests is `-Fu"$ROOT_DIR/src"`.
 
 ### `.make/setup.sh`
 
@@ -301,7 +331,17 @@ command -v "$FPC" >/dev/null 2>&1 || { echo "fpc not found on PATH"; exit 1; }
 echo "fpc $($FPC -iV)"
 ```
 
-### `.make/build.sh` (template)
+### Build profiles
+
+Build profiles follow **skeleton-makefile** → Build Profiles:
+
+| Script | Flags | Units | Output |
+|--------|-------|-------|--------|
+| `build.sh` | `-g -gl -O-` | `target/units/` | `target/debug/projectname` |
+| `build-linux.sh` | `-O2 -Xs` | `target/units/release/` | `target/release/projectname` |
+| `build-windows.sh` | `-Twin64 -Px86_64 -O2 -Xs` | `target/units/win64/` | `target/release/projectname.exe` |
+
+### `.make/build.sh` (template, debug)
 
 ```bash
 #!/usr/bin/env bash
@@ -313,10 +353,50 @@ TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"
 BINARY_NAME="${BINARY_NAME:-projectname}"
 FPC="${FPC:-fpc}"
 
-mkdir -p "$TARGET_DIR/release" "$TARGET_DIR/units"
-echo "Building $BINARY_NAME..."
-$FPC -Mobjfpc -Sc -O2 -Xs -FU"$TARGET_DIR/units" -o"$TARGET_DIR/release/$BINARY_NAME" "$ROOT_DIR/src/main.pas"
+mkdir -p "$TARGET_DIR/debug" "$TARGET_DIR/units"
+echo "Building $BINARY_NAME (debug)..."
+$FPC -Mobjfpc -Sc -g -gl -O- -FU"$TARGET_DIR/units" -o"$TARGET_DIR/debug/$BINARY_NAME" "$ROOT_DIR/src/main.pas"
+echo "Done: $TARGET_DIR/debug/$BINARY_NAME"
+```
+
+### `.make/build-linux.sh` (template, release)
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/../projectname" && pwd)"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"
+BINARY_NAME="${BINARY_NAME:-projectname}"
+FPC="${FPC:-fpc}"
+UNITS="$TARGET_DIR/units/release"
+
+mkdir -p "$TARGET_DIR/release" "$UNITS"
+echo "Building $BINARY_NAME (release)..."
+$FPC -Mobjfpc -Sc -O2 -Xs -FU"$UNITS" -o"$TARGET_DIR/release/$BINARY_NAME" "$ROOT_DIR/src/main.pas"
 echo "Done: $TARGET_DIR/release/$BINARY_NAME"
+```
+
+### `.make/build-windows.sh` (template, only when `AGENTS.md` names Windows)
+
+Requires the Free Pascal win64 cross units (`fpc -Twin64` must find the RTL for `x86_64-win64`).
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/../projectname" && pwd)"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"
+BINARY_NAME="${BINARY_NAME:-projectname}"
+FPC="${FPC:-fpc}"
+UNITS="$TARGET_DIR/units/win64"
+
+mkdir -p "$TARGET_DIR/release" "$UNITS"
+echo "Building $BINARY_NAME (windows release)..."
+$FPC -Twin64 -Px86_64 -Mobjfpc -Sc -O2 -Xs -FU"$UNITS" -o"$TARGET_DIR/release/$BINARY_NAME.exe" "$ROOT_DIR/src/main.pas"
+echo "Done: $TARGET_DIR/release/$BINARY_NAME.exe"
 ```
 
 ### `.make/run.sh` (template)
@@ -328,7 +408,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"
 BINARY_NAME="${BINARY_NAME:-projectname}"
-BIN="$TARGET_DIR/release/$BINARY_NAME"
+BIN="$TARGET_DIR/debug/$BINARY_NAME"
 
 if [ ! -x "$BIN" ]; then
     echo "Binary not found: $BIN" >&2
@@ -360,7 +440,7 @@ exec "$TEST_BIN" "$@"
 
 ### `.make/check.sh`
 
-Compile the program with warnings as errors. Write the output under `target/units/` so `target/release/` stays the release binary from `make build`.
+Compile the program with warnings as errors. Write the output under `target/units/` so `target/debug/` and `target/release/` only hold binaries from `make build` / `make build-linux`.
 
 ```bash
 #!/usr/bin/env bash
@@ -433,13 +513,13 @@ rm -rf "$TARGET_DIR" "$REPO_ROOT/dist"
 
 ### `.make/install.sh` / `.make/uninstall.sh`
 
-Same convention as **skeleton-makefile** / **skeleton-go**: `build` and `install` are separate (no `install: build`); `install` / `uninstall` → `~/.local/bin` (optional `PREFIX`); system-wide via `.deb` (`package` — see **skeleton-deb**). Use `TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"` and `SRC="$TARGET_DIR/release/$BINARY_NAME"`. Prefer the full install/uninstall bodies from **skeleton-go** and `package.sh` from **skeleton-deb**.
+Same convention as **skeleton-makefile** / **skeleton-go**: building and installing are separate (no `install: build-linux`); `install` / `uninstall` → `~/.local/bin` (optional `PREFIX`) from the **release** binary; system-wide via `.deb` (`package`, then `install-system` / `uninstall-system` — see **skeleton-deb**). Use `TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"` and `SRC="$TARGET_DIR/release/$BINARY_NAME"`, with the hint `run make build-linux first`. Prefer the full install/uninstall bodies from **skeleton-go** and `package.sh`, `install-system.sh`, `uninstall-system.sh` from **skeleton-deb**.
 
 ---
 
 ## Monorepo
 
-- **Monorepo**: each Pascal component gets its own **`projectname/`** subtree with this layout; the git root **`Makefile`** delegates per component (see **skeleton-monorepo**). Each component owns its own **`target/`** at the component root (`<component>/target/release/`, `target/test/`, `target/units/`), so programs and units from different components never share an output directory.
+- **Monorepo**: each Pascal component gets its own **`projectname/`** subtree with this layout; the git root **`Makefile`** delegates per component (see **skeleton-monorepo**). Each component owns its own **`target/`** at the component root (`<component>/target/debug/`, `target/release/`, `target/test/`, `target/units/`), so programs and units from different components never share an output directory.
 
 ---
 
@@ -449,7 +529,7 @@ When scaffolding or reorganizing a complete Pascal project, follow this chain in
 
 1. **`skeleton-pascal`** — Establish `projectname/` (`src/`, `tests/`), root orchestrator + component `Makefile`, and `.make/` scripts
 2. **`skeleton-makefile`** — Verify opening lines, single alphabetical `.PHONY`, `grep+awk` help, and install conventions
-3. **`skeleton-deb`** — Wire `package` target and `.make/package.sh` for `.deb` output in `dist/`
+3. **`skeleton-deb`** — Wire `package`, `install-system`, `uninstall-system` and their `.make/` scripts (`.deb` in `dist/`)
 4. **`skeleton-gitignore`** — Add **SECRETS**, **PASCAL** (`target/`, `*.ppu`, `*.o`, `dist/`), **EDITORS**, and **OS**
 5. **`skeleton-readme`** — Create or update `README.md` and `README-PT.md`
 6. **`git-commit-suggest`** — Draft and run the `git commit` command
@@ -459,8 +539,8 @@ When scaffolding or reorganizing a complete Pascal project, follow this chain in
 - **skeleton-cpp** — Same root orchestrator plus `projectname/Makefile` shape (`src/`, `tests/`, `target/`, `.make/`)
 - **skeleton-rust** — Same orchestrator shape for a Cargo package
 - **skeleton-go** — Infrastructure at the root and source under `projectname/`; one Makefile, because `go.mod` stays at the root
-- **skeleton-makefile** — Make opening lines, `.PHONY`, help, `.make/` delegation; for CLI binaries also use `install` / `uninstall`
-- **skeleton-deb** — `.deb` packaging (`package`, binary at `/usr/bin`)
+- **skeleton-makefile** — Make opening lines, `.PHONY`, help, `.make/` delegation, build profiles (debug / release / Windows); for CLI binaries also use `install` / `uninstall`
+- **skeleton-deb** — `.deb` packaging (`package`, `install-system` / `uninstall-system`, binary at `/usr/bin`)
 - **skeleton-gitignore** — Add a **PASCAL** section for `target/`, `*.ppu`, `*.o`, `dist/`
 - **skeleton-readme** — Documentation structure after layout is stable
 - **skeleton-monorepo** — When the Pascal component is one part of a multi-language repo
