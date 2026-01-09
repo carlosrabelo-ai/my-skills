@@ -1034,7 +1034,7 @@ pip install ".[dev]"
 
 ### Makefile
 
-Single entry point for all operations. Delegates to `.make/` scripts.
+Single entry point for all operations. Delegates to `.make/` scripts. (Omit `install` / `uninstall` and their scripts when `install: false` in `.skeleton.yaml` — see **skeleton-scaffold** → Project Configuration.)
 
 ```makefile
 MAKEFLAGS += --no-print-directory
@@ -1598,7 +1598,7 @@ See **skeleton-monorepo** for the full monorepo layout, root Makefile patterns, 
 When creating or migrating a complete Python project, follow the canonical order:
 
 1. **`skeleton-python`** — Establish `pyproject.toml`, `.venv`, and `project_name/` package layout
-2. **`skeleton-makefile`** — Verify opening lines, single alphabetical `.PHONY`, `grep+awk` help, `.make/` delegation (`quality.sh`, `clean.sh`), and `install` / `uninstall`
+2. **`skeleton-makefile`** — Verify opening lines, single alphabetical `.PHONY`, `grep+awk` help, `.make/` delegation (`quality.sh`, `clean.sh`), and `install` / `uninstall` (when `install: true` in `.skeleton.yaml`)
 3. **`skeleton-gitignore`** — `.gitignore` with **SECRETS**, **PYTHON** (`.venv/`, `__pycache__/`, `dist/`, etc.), **EDITORS**, and **OS**
 4. **`skeleton-readme`** — `README.md` and `README-PT.md` with identical section order
 5. **`git-commit-suggest`** — Draft and run the `git commit` command

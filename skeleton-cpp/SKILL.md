@@ -42,7 +42,7 @@ project-name/                    ← git root (kebab-case repo folder)
 
 - **Standard**: **C++20** (adjust `-std=` if the project requires another revision).
 - **Compiler**: `g++` by default; honor **`CXX`** and extend flags via script variables when cross-compiling.
-- **Build profiles**: `make build` → debug (`-g -O0`) in `target/debug/`; `make build-linux` → release (`-O2 -DNDEBUG -s`) in `target/release/`; `make build-windows` (mingw-w64) only when the project's `AGENTS.md` names Windows (see **skeleton-makefile** → Build Profiles).
+- **Build profiles**: `make build` → debug (`-g -O0`) in `target/debug/`; `make build-linux` → release (`-O2 -DNDEBUG -s`) in `target/release/`; `make build-windows` (mingw-w64) only when `windows: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows; see **skeleton-makefile** → Build Profiles).
 - **Includes**: use **`#include <module/file.hpp>`** with **`-I projectname/src`** so includes stay stable when moving translation units.
 - **Tests**: **Catch2** single-header vendored under **`projectname/lib/catch.hpp`** via `make setup` (download script); compile all `tests/*.cpp` into one test binary **`target/test/projectname-tests`** at repo root.
 - **Quality**: **`clang-format`** for formatting, **`cppcheck`** for static analysis, **`g++ -fsyntax-only`** for fast syntax checks — mirroring a typical Linux developer workflow.
@@ -77,7 +77,7 @@ project-name/                    ← git root (kebab-case repo folder)
 #### After
 
 - [ ] `make build` produces `target/debug/<binary>` and `make build-linux` produces `target/release/<binary>`
-- [ ] `build-windows` exists only if the project's `AGENTS.md` names Windows
+- [ ] `build-windows` exists only if `windows: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows)
 - [ ] `make test` passes
 - [ ] `make quality` (or fmt + lint + test) passes where tools are installed
 - [ ] **skeleton-gitignore** includes **CPP** section (or equivalent entries)
@@ -252,7 +252,7 @@ clean: ## Remove build artifacts
 
 Paths assume **`projectname/Makefile`** is one level below repo root; **`.make/`** lives next to the orchestrator **`Makefile`**.
 
-**Windows (opt-in)**: only when the project's `AGENTS.md` names Windows, add `build-windows` to both Makefiles (and to `.PHONY`) and create `.make/build-windows.sh`:
+**Windows (opt-in)**: only when `windows: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows), add `build-windows` to both Makefiles (and to `.PHONY`) and create `.make/build-windows.sh`:
 
 ```makefile
 # root
@@ -338,7 +338,7 @@ $CXX $CXXFLAGS "$SRC_DIR/main.cpp" -o "$TARGET_DIR/release/$BINARY_NAME"
 echo "Done: $TARGET_DIR/release/$BINARY_NAME"
 ```
 
-### `.make/build-windows.sh` (template, only when `AGENTS.md` names Windows)
+### `.make/build-windows.sh` (template, only when `windows: true` in `.skeleton.yaml` or legacy `AGENTS.md` names Windows)
 
 Requires the `mingw-w64` cross toolchain (`x86_64-w64-mingw32-g++`).
 
@@ -410,7 +410,7 @@ exec "$TARGET_DIR/test/${BINARY_NAME}-tests" "$@"
 
 ### `.make/install.sh` / `.make/uninstall.sh`
 
-Same convention as **skeleton-makefile** / **skeleton-go**: building and installing are separate (no `install: build-linux`); `install` / `uninstall` → `~/.local/bin` (optional `PREFIX`) from the **release** binary; system-wide via `.deb` (`package`, then `install-system` / `uninstall-system` — see **skeleton-deb**). Use `TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"` and `SRC="$TARGET_DIR/release/$BINARY_NAME"` (the same `target/release/` path every compiled skeleton uses), with the hint `run make build-linux first`. Prefer the full install/uninstall bodies from **skeleton-go** and `package.sh`, `install-system.sh`, `uninstall-system.sh` from **skeleton-deb**.
+Same convention as **skeleton-makefile** / **skeleton-go**: building and installing are separate (no `install: build-linux`); `install` / `uninstall` → `~/.local/bin` (optional `PREFIX`) from the **release** binary (only when `install: true` in `.skeleton.yaml`); system-wide via `.deb` (`package` when `package: true`, then `install-system` / `uninstall-system` when `install_system: true` — see **skeleton-deb** and **skeleton-scaffold** → Project Configuration). Use `TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"` and `SRC="$TARGET_DIR/release/$BINARY_NAME"` (the same `target/release/` path every compiled skeleton uses), with the hint `run make build-linux first`. Prefer the full install/uninstall bodies from **skeleton-go** and `package.sh`, `install-system.sh`, `uninstall-system.sh` from **skeleton-deb**.
 
 ### `.make/setup.sh` (Catch2 header)
 
@@ -465,8 +465,8 @@ When scaffolding or reorganizing a complete C++ project, follow this chain in or
 
 1. **`skeleton-cpp`** — Establish `projectname/` (`src/`, `tests/`, `lib/`), root orchestrator + component `Makefile`, and `.make/` scripts
 2. **`skeleton-makefile`** — Verify opening lines, single alphabetical `.PHONY`, `grep+awk` help, and install conventions
-3. **`skeleton-deb`** — Wire `package`, `install-system`, `uninstall-system` and their `.make/` scripts (`.deb` in `dist/`)
-4. **`skeleton-gitignore`** — Add **SECRETS**, **CPP** (`target/`, `dist/`, `obj/`), **EDITORS**, and **OS**
+3. **`skeleton-deb`** — Only when `package: true` in `.skeleton.yaml` (default `true`): wire `package`, `install-system` / `uninstall-system` (when `install_system: true`), and their `.make/` scripts (`.deb` in `dist/`)
+4. **`skeleton-gitignore`** — Add **SECRETS**, **CPP** (`target/`, `obj/`; `dist/` only when `package: true`), **EDITORS**, and **OS**
 5. **`skeleton-readme`** — Create or update `README.md` and `README-PT.md`
 6. **`git-commit-suggest`** — Draft and run the `git commit` command
 

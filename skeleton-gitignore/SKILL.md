@@ -114,7 +114,7 @@ coverage.out
 coverage.html
 ```
 
-Replace `project-name` with the actual binary name. Never write a bare binary-name line — Git treats it as a file and a directory of that exact string, which hides the source tree when the binary and the source folder share a name (see ## Never Ignore Source). `dist/` ignores `.deb` artifacts produced by **skeleton-deb**.
+Replace `project-name` with the actual binary name. Never write a bare binary-name line — Git treats it as a file and a directory of that exact string, which hides the source tree when the binary and the source folder share a name (see ## Never Ignore Source). Include `dist/` only when `package: true` in `.skeleton.yaml` (default `true`; see **skeleton-scaffold** → Project Configuration).
 
 **Python — missing or incomplete**
 
@@ -184,7 +184,7 @@ obj/
 compile_commands.json
 ```
 
-`target/` holds the debug binary (`target/debug/`), the release binary (`target/release/`), and the test binary (`target/test/`); `dist/` holds `.deb` packages. Both are created by the build scripts, so no placeholder is tracked.
+`target/` holds the debug binary (`target/debug/`), the release binary (`target/release/`), and the test binary (`target/test/`); `dist/` (only when `package: true` in `.skeleton.yaml`; see **skeleton-scaffold**) holds `.deb` packages. Both are created by the build scripts, so no placeholder is tracked.
 
 **Rust — missing or incomplete**
 
@@ -203,7 +203,7 @@ dist/
 *.rs.bk
 ```
 
-`target/` is Cargo’s build tree at the repository root (via `.cargo/config.toml`), and `dist/` holds `.deb` packages. From the git root, `git check-ignore -v projectname/src/main.rs` must print nothing.
+`target/` is Cargo’s build tree at the repository root (via `.cargo/config.toml`), and `dist/` (only when `package: true` in `.skeleton.yaml`; see **skeleton-scaffold**) holds `.deb` packages. From the git root, `git check-ignore -v projectname/src/main.rs` must print nothing.
 
 **Pascal — missing or incomplete**
 
@@ -224,7 +224,7 @@ dist/
 *.or
 ```
 
-`target/` holds the program (`target/debug/`, `target/release/`), the test program (`target/test/`), and the `fpc -FU` unit output (`target/units/`). From the git root, `git check-ignore -v projectname/src/main.pas` must print nothing.
+`target/` holds the program (`target/debug/`, `target/release/`), the test program (`target/test/`), and the `fpc -FU` unit output (`target/units/`). Include `dist/` only when `package: true` in `.skeleton.yaml` (default `true`; see **skeleton-scaffold**). From the git root, `git check-ignore -v projectname/src/main.pas` must print nothing.
 
 **PLATFORMIO (ESP32/ESP8266) — missing or incomplete**
 
@@ -453,7 +453,7 @@ coverage.out
 coverage.html
 ```
 
-Replace `project-name` with the actual binary name. Use `/project-name` (a file in the same directory as this `.gitignore`) plus `!/project-name/` so a stray `go build` binary is ignored and a directory of that exact name stays tracked. The skeleton-go source directory drops hyphens (`project-name` → `projectname/`). A bare `project-name` line ignores `project-name` and `project-name/`; it hides the source tree only when those two names are the same string. Ignore `target/` (build output at `target/debug/<binary>` and `target/release/<binary>`) and include `dist/` for `.deb` output from **skeleton-deb**. After writing, run the ## Never Ignore Source check.
+Replace `project-name` with the actual binary name. Use `/project-name` (a file in the same directory as this `.gitignore`) plus `!/project-name/` so a stray `go build` binary is ignored and a directory of that exact name stays tracked. The skeleton-go source directory drops hyphens (`project-name` → `projectname/`). A bare `project-name` line ignores `project-name` and `project-name/`; it hides the source tree only when those two names are the same string. Ignore `target/` (build output at `target/debug/<binary>` and `target/release/<binary>`) and include `dist/` only when `package: true` in `.skeleton.yaml` (default `true`; see **skeleton-scaffold**). After writing, run the ## Never Ignore Source check.
 
 **PYTHON**
 
@@ -536,7 +536,7 @@ dist/
 *.rs.bk
 ```
 
-Use when `Cargo.toml` is present. Commit `Cargo.lock` for applications — do not list it here. Do not add a bare package-name line; that ignores the `projectname/` source tree when the binary basename matches the directory. Ignore `target/` (Cargo output at the root via `.cargo/config.toml`) and `dist/` (`.deb` packages). `git check-ignore -v projectname/src/main.rs` must print nothing.
+Use when `Cargo.toml` is present. Commit `Cargo.lock` for applications — do not list it here. Do not add a bare package-name line; that ignores the `projectname/` source tree when the binary basename matches the directory. Ignore `target/` (Cargo output at the root via `.cargo/config.toml`) and `dist/` only when `package: true` in `.skeleton.yaml` (default `true`; see **skeleton-scaffold**). `git check-ignore -v projectname/src/main.rs` must print nothing.
 
 **PASCAL**
 
@@ -555,7 +555,7 @@ dist/
 *.or
 ```
 
-Use when `*.pas`, `*.pp`, `*.lpr`, `*.lpi`, or `fpc.cfg` is present (see **skeleton-pascal**). Do not ignore `*.pas`, `*.pp`, `*.inc`, or `*.lpr`. `target/` holds the program, the test program, and the `fpc -FU` units (`target/units/`). `git check-ignore -v projectname/src/main.pas` must print nothing.
+Use when `*.pas`, `*.pp`, `*.lpr`, `*.lpi`, or `fpc.cfg` is present (see **skeleton-pascal**). Do not ignore `*.pas`, `*.pp`, `*.inc`, or `*.lpr`. `target/` holds the program, the test program, and the `fpc -FU` units (`target/units/`). Include `dist/` only when `package: true` in `.skeleton.yaml` (default `true`; see **skeleton-scaffold**). `git check-ignore -v projectname/src/main.pas` must print nothing.
 
 **PLATFORMIO** (ESP32 / ESP8266)
 

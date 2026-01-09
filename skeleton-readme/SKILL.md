@@ -416,7 +416,7 @@ go install github.com/username/project-name/cmd/project-name@latest
 ```
 ````
 
-Install path convention: `make install` / `make uninstall` → `~/.local/bin`; optional `PREFIX=/opt/foo` → `$PREFIX/bin`. System-wide install for compiled CLIs is via `make package` then `make install-system` / `make uninstall-system` (`dpkg`; binary at `/usr/bin` inside the `.deb` — see **skeleton-deb**). Do not pick the path from `id -u`. Building and installing are separate — for compiled projects, the Installation path uses `make build-linux` (release) before `make install` and `make package`; `make build` is the debug build for development. Document `make build-windows` only when the project's `AGENTS.md` names Windows. For Python projects, `make setup` goes before `make install`.
+Install path convention (only for targets enabled in `.skeleton.yaml` — see **skeleton-scaffold** → Project Configuration): `make install` / `make uninstall` → `~/.local/bin` (when `install: true`); optional `PREFIX=/opt/foo` → `$PREFIX/bin`. System-wide install for compiled CLIs is via `make package` (when `package: true`) then `make install-system` / `make uninstall-system` (when `install_system: true`; `dpkg`; binary at `/usr/bin` inside the `.deb` — see **skeleton-deb**). When both `install: false` and `package: false`, `## Installation` documents build-from-source only. Do not pick the path from `id -u`. Building and installing are separate — for compiled projects, the Installation path uses `make build-linux` (release) before `make install` and `make package`; `make build` is the debug build for development. Document `make build-windows` only when `windows: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows). For Python projects, `make setup` goes before `make install`.
 
 ---
 
@@ -520,7 +520,7 @@ For Go and Python, do not show `src/` — Go uses `projectname/` (`cmd/` + `inte
 
 ### Development
 
-Always include this section. It shows the make targets a contributor needs to know.
+Always include this section. It shows the make targets a contributor needs to know. Omit `install`/`uninstall`, `package`, `install-system`/`uninstall-system`, and `build-windows` lines whenever disabled by `.skeleton.yaml` (see **skeleton-scaffold** → Project Configuration).
 
 **For a Go project:**
 ````markdown

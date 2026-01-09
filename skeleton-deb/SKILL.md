@@ -10,14 +10,17 @@ shared: true
 
 Unified skill for packaging **compiled CLI binaries** as Debian `.deb` files. System-wide install goes through the package (`make install-system` → `dpkg -i`) — never through a sudo copy to `/usr/local/bin`.
 
-**Scope**: Go, C++, Rust, Pascal (and other compiled CLI trees that ship a binary under `target/release/`). **Not** for Python or interpreted entry points.
+**Scope**: Go, C++, Rust, Pascal (and other compiled CLI trees that ship a binary under `target/release/`) when `package: true` in `.skeleton.yaml` (default `true`; see **skeleton-scaffold** → Project Configuration). **Not** for Python or interpreted entry points, and skipped completely when `package: false`.
 
 ## Context Detection
 
-1. Confirm the project is a **compiled binary** CLI (has `make build-linux` producing `target/release/<name>`; see **skeleton-makefile** → Build Profiles).
-2. Check for `.make/package.sh`, `.make/install-system.sh`, `.make/uninstall-system.sh` and the Makefile targets `package`, `install-system`, `uninstall-system` (remove any redundant `deb` alias if present).
-3. If missing → create from the templates below.
-4. If present but drifting → bring them in line with **## Canonical Format**.
+1. Check `.skeleton.yaml` (see **skeleton-scaffold** → Project Configuration):
+   - If `package: false`: skip this skill completely (no `package`, `install-system`, `uninstall-system` targets, no `.make/package.sh` / `.make/install-system.sh` / `.make/uninstall-system.sh`, and no `dist/`).
+   - If `package: true` (or omitted) and `install_system: false`: wire `package` and `.make/package.sh` only; omit `install-system` and `uninstall-system`.
+2. Confirm the project is a **compiled binary** CLI (has `make build-linux` producing `target/release/<name>`; see **skeleton-makefile** → Build Profiles).
+3. Check for `.make/package.sh`, `.make/install-system.sh`, `.make/uninstall-system.sh` and the Makefile targets `package`, `install-system`, `uninstall-system` (remove any redundant `deb` alias if present).
+4. If missing → create from the templates below.
+5. If present but drifting → bring them in line with **## Canonical Format**.
 
 Language skeletons (**skeleton-go**, **skeleton-cpp**, **skeleton-rust**, **skeleton-pascal**) own the Makefile wiring; this skill owns the packaging contract and the canonical `.make/package.sh`, `.make/install-system.sh`, and `.make/uninstall-system.sh`.
 

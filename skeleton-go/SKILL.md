@@ -101,9 +101,9 @@ Before starting, determine the context:
 - [ ] Single Makefile at root
 - [ ] `.make/` scripts present and executable
 - [ ] `projectname/cmd/appname/main.go` ≤ 50 lines
-- [ ] `.gitignore` has `target/` and `dist/` (see **skeleton-gitignore**); a legacy `bin/` tree and `bin/.gitkeep` are removed
+- [ ] `.gitignore` has `target/` (and `dist/` when `package: true` in `.skeleton.yaml`; see **skeleton-gitignore**); a legacy `bin/` tree and `bin/.gitkeep` are removed
 - [ ] `make build` writes `target/debug/<binary>`; `make build-linux` writes `target/release/<binary>`
-- [ ] `build-windows` exists only if the project's `AGENTS.md` names Windows
+- [ ] `build-windows` exists only if `windows: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows)
 - [ ] `.gitignore` leaves `projectname/` tracked — `/binary-name` + `!/binary-name/`, never a bare binary name; from the `go.mod` directory, `git check-ignore -v projectname/cmd/*/main.go` prints nothing
 - [ ] Commit with clear message
 
@@ -317,7 +317,7 @@ make build
 
 **Steps**:
 
-1. **Create `.make/build.sh` (debug) and `.make/build-linux.sh` (release)** from ## Canonical Layout → `.make/` — Automation Scripts. Add `.make/build-windows.sh` only if the project's `AGENTS.md` names Windows.
+1. **Create `.make/build.sh` (debug) and `.make/build-linux.sh` (release)** from ## Canonical Layout → `.make/` — Automation Scripts. Add `.make/build-windows.sh` only if `windows: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows).
 
 2. **Create .make/test.sh**:
 ```bash
@@ -328,14 +328,14 @@ cd "$ROOT_DIR"
 go test -v ./...
 ```
 
-3. **Create .make/install.sh and .make/uninstall.sh** (see ## Canonical Layout below), plus `.make/package.sh`, `.make/install-system.sh`, `.make/uninstall-system.sh` from **skeleton-deb**
+3. **Create optional install/packaging scripts per `.skeleton.yaml`** (see **skeleton-scaffold** → Project Configuration): `.make/install.sh` and `.make/uninstall.sh` when `install: true`; `.make/package.sh` (and `.make/install-system.sh` / `.make/uninstall-system.sh` when `install_system: true`) from **skeleton-deb** when `package: true`.
 
 4. **Make executable**:
 ```bash
 chmod +x .make/*.sh
 ```
 
-5. **Create/replace Makefile** at project root — use the full template under ## Canonical Layout → ### Single Makefile (must include `MAKEFLAGS`, `.DEFAULT_GOAL := help`, grep+awk `help`, `build` / `build-linux`, `install` / `uninstall`, `package`, and `install-system` / `uninstall-system`).
+5. **Create/replace Makefile** at project root — use the full template under ## Canonical Layout → ### Single Makefile (must include `MAKEFLAGS`, `.DEFAULT_GOAL := help`, grep+awk `help`, `build` / `build-linux`, plus `install`/`uninstall`, `package`, and `install-system`/`uninstall-system` only when enabled in `.skeleton.yaml`).
 
 ---
 
@@ -451,7 +451,7 @@ func run() error {
 EOF
 ```
 
-4. **Create `.make/build.sh` (debug) and `.make/build-linux.sh` (release)** from ## Canonical Layout → `.make/` — Automation Scripts, then `chmod +x .make/*.sh`. Add `.make/build-windows.sh` only if the project's `AGENTS.md` names Windows.
+4. **Create `.make/build.sh` (debug) and `.make/build-linux.sh` (release)** from ## Canonical Layout → `.make/` — Automation Scripts, then `chmod +x .make/*.sh`. Add `.make/build-windows.sh` only if `windows: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows).
 
 5. **Create `.make/test.sh`**:
 ```bash
@@ -914,7 +914,7 @@ echo "Release binary ready at: $TARGET_DIR/release/$BINARY_NAME"
 
 Drop `-X main.version=…` if `main` has no `version` variable.
 
-**`.make/build-windows.sh`** (release; create **only** when the project's `AGENTS.md` names Windows):
+**`.make/build-windows.sh`** (release; create **only** when `windows: true` in `.skeleton.yaml` or legacy `AGENTS.md` names Windows):
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
@@ -1057,7 +1057,7 @@ go clean
 rm -rf "$ROOT_DIR/target" "$ROOT_DIR/dist"
 ```
 
-**`.make/package.sh`**, **`.make/install-system.sh`**, **`.make/uninstall-system.sh`**: use the canonical scripts from **skeleton-deb** (release binary → `/usr/bin` inside the `.deb`, output under `dist/`, installed/removed with `dpkg`).
+**`.make/package.sh`**, **`.make/install-system.sh`**, **`.make/uninstall-system.sh`**: only when `package: true` in `.skeleton.yaml` (and `install-system` / `uninstall-system` only when `install_system: true`; see **skeleton-scaffold** → Project Configuration), use the canonical scripts from **skeleton-deb** (release binary → `/usr/bin` inside the `.deb`, output under `dist/`, installed/removed with `dpkg`).
 
 #### `projectname/` — All Source Code
 
@@ -1163,7 +1163,7 @@ uninstall-system: ## Remove the system-wide .deb package
 	@./.make/uninstall-system.sh
 ```
 
-When the project's `AGENTS.md` names Windows, also add (and list `build-windows` in `.PHONY`):
+When `windows: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows), also add (and list `build-windows` in `.PHONY`):
 
 ```makefile
 build-windows: ## Release build for Windows into target/release/

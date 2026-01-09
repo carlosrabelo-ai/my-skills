@@ -66,6 +66,7 @@ Do **not** create a public `docs/` tree as a side effect of foundation or harnes
    - When invoked standalone: stop and report which suites still have open `non-doc` work.
 3. **Mandatory full-context read before writing code:**
    - Read the project's `AGENTS.md` (if present).
+   - Read `.skeleton.yaml` (if present) to verify optional capability flags (`install`, `package`, `install_system`, `windows`).
    - Read `<suite>/000-constitution.md`.
    - Read the **entire** active spec (`## Goal`, `## Invariants`, `## Behavior`, `## Acceptance`, `## Out of scope`, `## Tasks`) — never implement from the one-line task bullet alone.
    - When `NNN.M` creates or modifies directory layout, `Makefile`/`.make/` scripts, `.deb` packaging, `.gitignore`, or `README*.md`, also consult **skeleton-scaffold** (`Contract Mode`) and the matching `skeleton-*` skill(s) so generated infrastructure stays faithful to the canonical templates.

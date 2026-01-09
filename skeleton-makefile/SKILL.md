@@ -218,6 +218,8 @@ Common scripts to extract: `build.sh`, `build-linux.sh`, `test.sh`, `install.sh`
 
 **Install / uninstall convention** (Makefile targets + `.make/install.sh` / `.make/uninstall.sh`):
 
+Optional targets are gated by `.skeleton.yaml` (see **skeleton-scaffold** → Project Configuration): emit `install` / `uninstall` only when `install: true` (default), `package` only when `package: true` (default for compiled CLIs), and `install-system` / `uninstall-system` only when both `package: true` and `install_system: true` (default when `package: true`). Omit disabled targets, scripts, and `.PHONY` entries. In `.make/clean.sh`, remove `dist/` only when `package: true` (or for Python/Node projects that emit `dist/`).
+
 Building and installing are **separate**. Do **not** declare `install: build-linux` (or `install: build`) — `make install` only copies an already-built **release** binary from `target/release/`. Run `make build-linux` first; if the binary is missing, `install.sh` should error with a hint to run it. Do **not** pick the install path from `id -u`. Escalate with `sudo` only for the copy/remove when the destination is not writable (never compile under sudo).
 
 System-wide install for **compiled** CLIs goes through the `.deb`: `make install-system` runs `sudo dpkg -i` on the package in `dist/` (requires prior `make package`), and `make uninstall-system` runs `sudo dpkg -r`. Never copy binaries into `/usr/local/bin` or `/usr/bin` from Make, and do not add `SYSTEM=1` branches to `install.sh`. Scripts and the `.deb` contract live in **skeleton-deb**.
@@ -418,13 +420,13 @@ Compiled projects (Go, C++, Rust, Pascal) separate the everyday development buil
 |--------|---------|--------|----------------|
 | `build` | debug (symbols, no optimization/stripping) | `target/debug/<binary>` | Always, when the toolchain has a debug profile |
 | `build-linux` | release (optimized, stripped) | `target/release/<binary>` | Always for compiled projects |
-| `build-windows` | release, cross-compiled | `target/release/<binary>.exe` | **Only** when the project's `AGENTS.md` names Windows as a supported platform |
+| `build-windows` | release, cross-compiled | `target/release/<binary>.exe` | **Only** when `windows: true` in `.skeleton.yaml` (legacy fallback: the project's `AGENTS.md` names Windows when the key is omitted) |
 
 Rules:
 
 - **`build` never writes `target/release/`.** `run` executes `target/debug/<binary>` (requires prior `make build`).
 - **`install`, `package`, and everything downstream consume `target/release/<binary>`** and hint `run make build-linux first` when it is missing.
-- **Windows is opt-in per project.** Before adding `build-windows` (and its `.make/build-windows.sh`), read the project's `AGENTS.md`. If it does not mention Windows, do not add the target, script, toolchain checks, or README lines for it. When migrating, remove a `build-windows` that has no matching `AGENTS.md` reference only after confirming with the user.
+- **Windows is opt-in per project.** Before adding `build-windows` (and its `.make/build-windows.sh`), check `windows` in `.skeleton.yaml` (or the project's `AGENTS.md` when the key is omitted — see **skeleton-scaffold** → Project Configuration). If disabled, do not add the target, script, toolchain checks, or README lines for it. When migrating, remove a `build-windows` that has no matching config/reference only after confirming with the user.
 - **No debug profile** (interpreted languages, firmware toolchains such as PlatformIO): keep a single `build` with the toolchain's normal output; do not invent `build-linux`.
 - Each script owns one profile: `.make/build.sh` (debug), `.make/build-linux.sh`, `.make/build-windows.sh`. Shared variables (binary name, version) are duplicated as local variables or sourced from one small helper; never make `build-linux` call `build`.
 

@@ -43,35 +43,57 @@ Inspect the current directory (or the user-provided root) for these signals:
 - If both **skeleton-cpp** and **skeleton-platformio** could match, prefer **skeleton-platformio** only when `platformio.ini` or embedded intent is clear; otherwise prefer **skeleton-cpp**.
 - If **skeleton-pascal** matches together with another language row at the same root, ask the user which skeleton to apply.
 
+## Project Configuration (`.skeleton.yaml`)
+
+An optional YAML file at the repository root (`.skeleton.yaml`) toggles optional scaffolding, Makefile, packaging, `.gitignore`, and README capabilities. In a monorepo, a component-level `<component>/.skeleton.yaml` overrides root keys for that component.
+
+| Key | Default | Controls |
+| --- | --- | --- |
+| `install` | `true` | User-local `make install` / `make uninstall` (`~/.local/bin` or `$PREFIX/bin`) and `.make/install.sh` / `.make/uninstall.sh` |
+| `package` | `true` (compiled Go/C++/Rust/Pascal CLIs), `false` otherwise | `skeleton-deb` `make package` (`.deb` in `dist/`), `.make/package.sh`, `dist/` in `.gitignore` (compiled stacks), and `dist/` removal in `.make/clean.sh` |
+| `install_system` | `true` when `package: true`, `false` when `package: false` | `make install-system` / `make uninstall-system` (`dpkg -i` / `dpkg -r`) and `.make/install-system.sh` / `.make/uninstall-system.sh` |
+| `windows` | `false` (legacy fallback: `true` if `AGENTS.md` names Windows when key is omitted) | `make build-windows` and `.make/build-windows.sh` |
+
+**Dependency rule:** `package: false` forces `install_system: false` (system-wide install is strictly `.deb`-based via `dpkg`, never copy-based).
+
+Example for a project without install, packaging, or Windows cross-compilation:
+
+```yaml
+install: false
+package: false
+install_system: false
+windows: false
+```
+
 ## Workflow
 
-1. **Detect** using the table above.
+1. **Detect** using the table above, and read `.skeleton.yaml` if present (otherwise apply the defaults above).
 2. **Confirm** with the user (example: *"Detected: C++. Applying skeleton-cpp — proceed?"*).
 3. **Apply** the chosen skeleton — read and follow that skill’s full instructions.
-4. **Apply skeleton-makefile** — read and follow that skill for the Makefile(s) this stack owns (repo root after a single-stack layout; root orchestrator after **skeleton-monorepo**; also each component Makefile when the layout skill left them non-canonical). Do **not** skip this step because the language skill already wrote a Makefile — **skeleton-makefile** is the canonical structure pass.
-5. **Apply skeleton-deb** when the chosen layout is **skeleton-go**, **skeleton-cpp**, **skeleton-rust**, or **skeleton-pascal** (compiled CLI packaging: `package` target and `.make/package.sh`; no `deb` alias). Skip for **skeleton-python**, **skeleton-platformio**, and **skeleton-monorepo** at the git root (monorepo components get deb from their language skeleton / a later per-component pass).
-6. **Apply skeleton-gitignore** — create or update `.gitignore`. For Go, confirm the source folder stays tracked: `/binary-name` plus `!/binary-name/`, never a bare binary name. From the git root, `git check-ignore -v projectname/cmd/*/main.go` must print nothing (monorepo: `component/projectname/cmd/*/main.go`). For Rust, ignore `target/` and `dist/`; `git check-ignore -v projectname/src/main.rs` must print nothing. For Go, C++, and Pascal, ignore `target/` and `dist/` (build output lives in `target/debug/` and `target/release/`); for Pascal also ignore `*.ppu` and `*.o`; do not ignore `*.pas` or `*.lpr`; `git check-ignore -v projectname/src/main.pas` must print nothing.
-7. **Apply skeleton-readme** — create or update `README.md` (and bilingual files per that skill).
+4. **Apply skeleton-makefile** — read and follow that skill for the Makefile(s) this stack owns (repo root after a single-stack layout; root orchestrator after **skeleton-monorepo**; also each component Makefile when the layout skill left them non-canonical), honoring `.skeleton.yaml` flags (`install`, `package`, `install_system`, `windows`). Do **not** skip this step because the language skill already wrote a Makefile — **skeleton-makefile** is the canonical structure pass.
+5. **Apply skeleton-deb** when the chosen layout is **skeleton-go**, **skeleton-cpp**, **skeleton-rust**, or **skeleton-pascal** **and** `package: true` in `.skeleton.yaml` (compiled CLI packaging: `package` target and `.make/package.sh`; no `deb` alias; wire `install-system`/`uninstall-system` only when `install_system: true`). Skip when `package: false`, and skip for **skeleton-python**, **skeleton-platformio**, and **skeleton-monorepo** at the git root (monorepo components get deb from their language skeleton / a later per-component pass when `package: true`).
+6. **Apply skeleton-gitignore** — create or update `.gitignore`. Include `dist/` for compiled stacks only when `package: true` in `.skeleton.yaml` (omit `dist/` when `package: false`). For Go, confirm the source folder stays tracked: `/binary-name` plus `!/binary-name/`, never a bare binary name. From the git root, `git check-ignore -v projectname/cmd/*/main.go` must print nothing (monorepo: `component/projectname/cmd/*/main.go`). For Rust, ignore `target/` (and `dist/` if `package: true`); `git check-ignore -v projectname/src/main.rs` must print nothing. For Go, C++, and Pascal, ignore `target/` (and `dist/` if `package: true`; build output lives in `target/debug/` and `target/release/`); for Pascal also ignore `*.ppu` and `*.o`; do not ignore `*.pas` or `*.lpr`; `git check-ignore -v projectname/src/main.pas` must print nothing.
+7. **Apply skeleton-readme** — create or update `README.md` (and bilingual files per that skill), documenting only the targets enabled by `.skeleton.yaml`.
 
 ## Spec Integration (Contract Mode)
 
 When consulted by **spec-write**, **spec-review**, or **spec-implement-next**, **skeleton-scaffold** operates in **Contract Mode** rather than Apply Mode:
 
-1. **Detect the stack:** use **## Detection** above, or on greenfield repositories with no source/build files yet, read the stack from `specs/000-constitution.md`, `TODO.md`, `AGENTS.md`, or the user's prompt (ask if still ambiguous).
+1. **Detect the stack and config:** use **## Detection** above, or on greenfield repositories with no source/build files yet, read the stack from `specs/000-constitution.md`, `TODO.md`, `AGENTS.md`, or the user's prompt (ask if still ambiguous). Read `.skeleton.yaml` if present (or user-stated capability overrides on greenfield repos) using the defaults in **## Project Configuration (`.skeleton.yaml`)**.
 2. **Do not create or edit code/build files during spec authoring or review:** **spec-write** and **spec-review** only read this contract to write or validate `specs/`; actual file creation happens later during implementation or Apply Mode.
-3. **Resolve the full chain:** load the matching language/platform skeleton plus **skeleton-makefile**, **skeleton-deb** (when the stack is a compiled CLI in Go, C++, Rust, or Pascal — including compiled CLI components inside a monorepo; skip for pure libraries, Python, and PlatformIO), **skeleton-gitignore**, and **skeleton-readme**.
+3. **Resolve the full chain:** load the matching language/platform skeleton plus **skeleton-makefile**, **skeleton-deb** (only when the stack is a compiled CLI in Go, C++, Rust, or Pascal **and** `package: true` — including compiled CLI components inside a monorepo; skip when `package: false`, for pure libraries, Python, and PlatformIO), **skeleton-gitignore**, and **skeleton-readme**.
 4. **Materialize concrete rules in the specs:** following *"Specs are the definition"*, spell out exact directory paths, Makefile targets, `.make/*.sh` scripts, ignore rules, and packaging steps directly inside `specs/` — never write a vague pointer such as *"follow skeleton-rust"*.
 
 ### Chain → Spec Suite Mapping
 
 | Chain step | Target specs | Concrete contract to materialize |
 | --- | --- | --- |
-| **skeleton-scaffold** + `skeleton-<lang>` | `000-constitution.md`, `001-foundation.md` | Exact directory tree (`projectname/` for Go/C++/Rust/Pascal; `project_name/` for Python; `src/` for PlatformIO; per-component roots for monorepo), module/manifest location, build output in gitignored `target/` for compiled stacks (`target/debug/` from `make build`, `target/release/` from `make build-linux`; no `bin/.gitkeep`), and minimal runnable entry point |
-| **skeleton-gitignore** | `000-constitution.md`, `001-foundation.md` | Bannered sections (`SECRETS`, `<STACK>` including `dist/` for compiled CLIs, `EDITORS`, `OS`; `EXCEPTIONS` if needed), no AI/agent tooling ignores, source-not-ignored check (`git check-ignore`) |
+| **skeleton-scaffold** + `skeleton-<lang>` | `000-constitution.md`, `001-foundation.md` | Exact directory tree (`projectname/` for Go/C++/Rust/Pascal; `project_name/` for Python; `src/` for PlatformIO; per-component roots for monorepo), module/manifest location, `.skeleton.yaml` whenever any key differs from default, build output in gitignored `target/` for compiled stacks (`target/debug/` from `make build`, `target/release/` from `make build-linux`; no `bin/.gitkeep`), and minimal runnable entry point |
+| **skeleton-gitignore** | `000-constitution.md`, `001-foundation.md` | Bannered sections (`SECRETS`, `<STACK>` including `dist/` for compiled CLIs only when `package: true`, `EDITORS`, `OS`; `EXCEPTIONS` if needed), no AI/agent tooling ignores, source-not-ignored check (`git check-ignore`) |
 | **skeleton-readme** (`Bootstrap Stub Mode`) + `LICENSE` | `001-foundation.md` | Root `LICENSE`, `README.md` stub, and matching `README-PT.md` stub (when bilingual) in the earliest task/commit |
-| **skeleton-makefile** | `000-constitution.md`, `002-test-infrastructure.md` | Root `Makefile` (plus `projectname/Makefile` for C++/Rust/Pascal), executable `.make/*.sh`, `MAKEFLAGS += --no-print-directory`, `.DEFAULT_GOAL := help`, single alphabetical `.PHONY`, `grep+awk` `help`, `quality` including tests, `clean` removing `target/` and `dist/` (Rust: `cargo clean` plus `dist/`), build profiles for compiled stacks (`build` = debug, `build-linux` = release, `build-windows` only when the project's `AGENTS.md` names Windows), user-local `install`/`uninstall` (`~/.local/bin`, from the release binary), and no target aliases (one canonical target per action) |
-| **skeleton-deb** (compiled Go/C++/Rust/Pascal CLIs) | `000-constitution.md`, `002-test-infrastructure.md` or `non-doc` packaging spec | `package` target (no `deb` alias) packaging the release binary from `target/release/`, `.make/package.sh`, binary staged to `/usr/bin`, `.deb` output under `dist/`; `install-system` / `uninstall-system` only via `dpkg -i` / `dpkg -r` on that `.deb` (never a copy, no `SYSTEM=1`) |
-| **skeleton-readme** (full structure + bilingual sync) | Final `NNN-documentation.md` (`- Kind: documentation`) | Full canonical README section order, `Highlights`, `Development` targets, and identical section structure in `README-PT.md` |
+| **skeleton-makefile** | `000-constitution.md`, `002-test-infrastructure.md` | Root `Makefile` (plus `projectname/Makefile` for C++/Rust/Pascal), executable `.make/*.sh`, `MAKEFLAGS += --no-print-directory`, `.DEFAULT_GOAL := help`, single alphabetical `.PHONY`, `grep+awk` `help`, `quality` including tests, `clean` removing `target/` (and `dist/` when `package: true`), build profiles for compiled stacks (`build` = debug, `build-linux` = release, `build-windows` only when `windows: true` or legacy `AGENTS.md` names Windows), user-local `install`/`uninstall` (`~/.local/bin`, from the release binary) only when `install: true`, and no target aliases (one canonical target per action) |
+| **skeleton-deb** (compiled Go/C++/Rust/Pascal CLIs with `package: true`) | `000-constitution.md`, `002-test-infrastructure.md` or `non-doc` packaging spec | `package` target (no `deb` alias) packaging the release binary from `target/release/`, `.make/package.sh`, binary staged to `/usr/bin`, `.deb` output under `dist/`; `install-system` / `uninstall-system` (when `install_system: true`) only via `dpkg -i` / `dpkg -r` on that `.deb` (never a copy, no `SYSTEM=1`). Skip completely when `package: false` |
+| **skeleton-readme** (full structure + bilingual sync) | Final `NNN-documentation.md` (`- Kind: documentation`) | Full canonical README section order, `Highlights`, `Development` targets matching `.skeleton.yaml`, and identical section structure in `README-PT.md` |
 
 ## Notes
 
