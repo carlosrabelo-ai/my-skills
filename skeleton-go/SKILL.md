@@ -328,7 +328,7 @@ cd "$ROOT_DIR"
 go test -v ./...
 ```
 
-3. **Create optional install/packaging scripts per `.skeleton.yaml`** (see **skeleton-scaffold** → Project Configuration): `.make/install.sh` and `.make/uninstall.sh` when `install: true`; `.make/package.sh` (and `.make/install-system.sh` / `.make/uninstall-system.sh` when `install_system: true`) from **skeleton-deb** when `package: true`.
+3. **Create optional install/packaging scripts per `.skeleton.yaml`** (see **skeleton-scaffold** → Project Configuration): `.make/install.sh` and `.make/uninstall.sh` when `install: true`; `.make/install-system.sh` and `.make/uninstall-system.sh` when `install_system: true`; `.make/package.sh` from **skeleton-deb** when `package: true`.
 
 4. **Make executable**:
 ```bash
@@ -747,9 +747,9 @@ go test -coverprofile=coverage.out ./...
 make build-linux
 make install           # ~/.local/bin
 make uninstall         # ~/.local/bin
-make package           # .deb into dist/ (binary at /usr/bin)
-make install-system    # sudo dpkg -i the .deb
-make uninstall-system  # sudo dpkg -r the package
+make install-system    # /usr/local/bin (sudo only if needed)
+make uninstall-system  # /usr/local/bin (sudo only if needed)
+make package           # .deb into dist/ (binary at /usr/bin; install manually with sudo dpkg -i)
 ```
 
 ```bash
@@ -865,9 +865,9 @@ Scripts execute Go commands directly — do not delegate to make. Always start w
 ├── clean.sh              # Remove target/ and dist/
 ├── install.sh            # Install to ~/.local/bin (default) or $PREFIX/bin
 ├── uninstall.sh          # Remove from ~/.local/bin (default) or $PREFIX/bin
-├── package.sh            # Build .deb into dist/ (binary at /usr/bin; see skeleton-deb)
-├── install-system.sh     # sudo dpkg -i the .deb (see skeleton-deb)
-└── uninstall-system.sh   # sudo dpkg -r the package (see skeleton-deb)
+├── install-system.sh     # Install release binary to /usr/local/bin (sudo only if needed)
+├── uninstall-system.sh   # Remove binary from /usr/local/bin (sudo only if needed)
+└── package.sh            # Build .deb into dist/ (binary at /usr/bin; see skeleton-deb)
 ```
 
 Build profiles follow **skeleton-makefile** → Build Profiles. Go flags per profile:
@@ -962,7 +962,7 @@ user_home() {
   echo "${HOME}"
 }
 
-# PREFIX=… → custom prefix; else ~/.local/bin (system-wide via .deb — see skeleton-deb)
+# PREFIX=… → custom prefix; else ~/.local/bin (system-wide: make install-system → /usr/local/bin)
 if [ -n "${PREFIX:-}" ]; then
   INSTALL_DIR="${PREFIX%/}/bin"
 else
@@ -1045,6 +1045,50 @@ if [ "$removed" -eq 0 ]; then
 fi
 ```
 
+**`.make/install-system.sh`**:
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+BINARY_NAME="${BINARY_NAME:-project-name}"
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+TARGET_DIR="${TARGET_DIR:-$ROOT_DIR/target}"
+SRC="$TARGET_DIR/release/$BINARY_NAME"
+DEST="/usr/local/bin/$BINARY_NAME"
+
+if [ ! -x "$SRC" ]; then
+  echo "error: missing binary: $SRC" >&2
+  echo "hint:  run make build-linux first" >&2
+  exit 1
+fi
+
+SUDO=""
+[ "$(id -u)" -eq 0 ] || [ -w "$(dirname "$DEST")" ] || SUDO="sudo"
+
+$SUDO install -D -m 755 "$SRC" "$DEST"
+echo "Installed: $DEST"
+```
+
+**`.make/uninstall-system.sh`**:
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+BINARY_NAME="${BINARY_NAME:-project-name}"
+DEST="/usr/local/bin/$BINARY_NAME"
+
+if [ ! -e "$DEST" ]; then
+  echo "Not installed: $DEST"
+  exit 0
+fi
+
+SUDO=""
+[ "$(id -u)" -eq 0 ] || [ -w "$(dirname "$DEST")" ] || SUDO="sudo"
+
+$SUDO rm -f "$DEST"
+echo "Removed: $DEST"
+```
+
 **`.make/clean.sh`**:
 ```bash
 #!/usr/bin/env bash
@@ -1057,7 +1101,7 @@ go clean
 rm -rf "$ROOT_DIR/target" "$ROOT_DIR/dist"
 ```
 
-**`.make/package.sh`**, **`.make/install-system.sh`**, **`.make/uninstall-system.sh`**: only when `package: true` in `.skeleton.yaml` (and `install-system` / `uninstall-system` only when `install_system: true`; see **skeleton-scaffold** → Project Configuration), use the canonical scripts from **skeleton-deb** (release binary → `/usr/bin` inside the `.deb`, output under `dist/`, installed/removed with `dpkg`).
+**`.make/package.sh`**: only when `package: true` in `.skeleton.yaml` (see **skeleton-scaffold** → Project Configuration), use the canonical script from **skeleton-deb** (release binary → `/usr/bin` inside the `.deb`, output under `dist/`, installed/removed manually with `dpkg`).
 
 #### `projectname/` — All Source Code
 
@@ -1156,10 +1200,10 @@ uninstall: ## Remove from ~/.local/bin (sudo only if needed)
 package: ## Build a .deb into dist/ (requires prior make build-linux)
 	@./.make/package.sh
 
-install-system: ## Install the .deb system-wide (requires prior make package)
+install-system: ## Install to /usr/local/bin (requires prior make build-linux)
 	@./.make/install-system.sh
 
-uninstall-system: ## Remove the system-wide .deb package
+uninstall-system: ## Remove from /usr/local/bin
 	@./.make/uninstall-system.sh
 ```
 
@@ -1688,16 +1732,16 @@ See **skeleton-monorepo** for the full monorepo layout, root Makefile patterns, 
 When creating or migrating a complete Go project, follow the canonical order:
 
 1. **`skeleton-go`** — Establish `go.mod` at root and source under `projectname/` (`cmd/`, `internal/`, `pkg/`)
-2. **`skeleton-makefile`** — Verify opening lines, single alphabetical `.PHONY`, `grep+awk` help, `.make/` delegation, and `install` / `uninstall`
-3. **`skeleton-deb`** — Wire `package`, `install-system`, `uninstall-system` and their `.make/` scripts (`.deb` under `dist/`, installed via `dpkg`)
+2. **`skeleton-makefile`** — Verify opening lines, single alphabetical `.PHONY`, `grep+awk` help, `.make/` delegation, `install` / `uninstall`, and `install-system` / `uninstall-system`
+3. **`skeleton-deb`** — Wire `package` and `.make/package.sh` (`.deb` under `dist/`, installed manually via `dpkg`)
 4. **`skeleton-gitignore`** — `.gitignore` with **SECRETS**, **GO** (`target/`, `dist/`, `/binary-name`, `!/binary-name/`), **EDITORS**, and **OS**; verify `git check-ignore -v projectname/cmd/*/main.go` prints nothing
 5. **`skeleton-readme`** — `README.md` and `README-PT.md` with identical section order
 6. **`git-commit-suggest`** — Draft and run the `git commit` command
 
 ## Related Skills
 
-- **skeleton-makefile** — Opening lines, `.PHONY`, grep+awk help, `.make/` delegation, build profiles, install convention
-- **skeleton-deb** — `.deb` packaging (`package`, `install-system` / `uninstall-system`, binary at `/usr/bin`)
+- **skeleton-makefile** — Opening lines, `.PHONY`, grep+awk help, `.make/` delegation, build profiles, `install` / `install-system` convention
+- **skeleton-deb** — `.deb` packaging (`package`, binary at `/usr/bin`; manual `dpkg` install)
 - **skeleton-readme** — README content, section order, bilingual sync, Development targets
 - **skeleton-gitignore** — Bring `.gitignore` up to standard after reorganization
 - **skeleton-monorepo** — Multi-language monorepos with Go as one component

@@ -210,10 +210,10 @@ uninstall: ## Remove from ~/.local/bin (sudo only if needed)
 package: ## Build a .deb into dist/ (requires prior make build-linux)
 	@$(MAKE) -C projectname package
 
-install-system: ## Install the .deb system-wide (requires prior make package)
+install-system: ## Install to /usr/local/bin (requires prior make build-linux)
 	@$(MAKE) -C projectname install-system
 
-uninstall-system: ## Remove the system-wide .deb package
+uninstall-system: ## Remove from /usr/local/bin
 	@$(MAKE) -C projectname uninstall-system
 
 clean: ## Remove target/ and dist/
@@ -262,10 +262,10 @@ uninstall: ## Remove from ~/.local/bin (sudo only if needed)
 package: ## Build a .deb into dist/ (requires prior make build-linux)
 	@../.make/package.sh
 
-install-system: ## Install the .deb system-wide (requires prior make package)
+install-system: ## Install to /usr/local/bin (requires prior make build-linux)
 	@../.make/install-system.sh
 
-uninstall-system: ## Remove the system-wide .deb package
+uninstall-system: ## Remove from /usr/local/bin
 	@../.make/uninstall-system.sh
 
 check: ## Type-check with cargo check
@@ -485,9 +485,9 @@ $CARGO clean --manifest-path "$ROOT_DIR/Cargo.toml"
 rm -rf "$REPO_ROOT/dist"
 ```
 
-### `.make/install.sh` / `.make/uninstall.sh`
+### `.make/install.sh` / `.make/uninstall.sh` / `.make/install-system.sh` / `.make/uninstall-system.sh`
 
-Same convention as **skeleton-makefile** / **skeleton-go**: building and installing are separate (no `install: build-linux`); `install` / `uninstall` → `~/.local/bin` (optional `PREFIX`) from the **release** binary (only when `install: true` in `.skeleton.yaml`); system-wide via `.deb` (`package` when `package: true`, then `install-system` / `uninstall-system` when `install_system: true` — see **skeleton-deb** and **skeleton-scaffold** → Project Configuration). Use `TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"` and `SRC="$TARGET_DIR/release/$BINARY_NAME"`, with the hint `run make build-linux first`. Prefer the full install/uninstall bodies from **skeleton-go** and `package.sh`, `install-system.sh`, `uninstall-system.sh` from **skeleton-deb**.
+Same convention as **skeleton-makefile** / **skeleton-go**: building and installing are separate (no `install: build-linux` or `install-system: build-linux`); `install` / `uninstall` → `~/.local/bin` (optional `PREFIX`) from the **release** binary (when `install: true` in `.skeleton.yaml`); `install-system` / `uninstall-system` → `/usr/local/bin` (simple copy/remove of `target/release/$BINARY_NAME`, `sudo` only if needed; when `install_system: true`); `.deb` packaging via `package` (when `package: true`, binary at `/usr/bin` inside `dist/*.deb`, installed/removed manually with `dpkg` — see **skeleton-deb** and **skeleton-scaffold** → Project Configuration). Use `TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"` and `SRC="$TARGET_DIR/release/$BINARY_NAME"`, with the hint `run make build-linux first`. Prefer the full `install.sh`, `uninstall.sh`, `install-system.sh`, and `uninstall-system.sh` bodies from **skeleton-go** and `package.sh` from **skeleton-deb**.
 
 ---
 
@@ -504,7 +504,7 @@ When scaffolding or reorganizing a complete Rust project, follow this chain in o
 
 1. **`skeleton-rust`** — Establish `projectname/` (`Cargo.toml`, `src/`, `tests/`), root orchestrator + component `Makefile`, and `.make/` scripts
 2. **`skeleton-makefile`** — Verify opening lines, single alphabetical `.PHONY`, `grep+awk` help, and install conventions
-3. **`skeleton-deb`** — Only when `package: true` in `.skeleton.yaml` (default `true`): wire `package`, `install-system` / `uninstall-system` (when `install_system: true`), and their `.make/` scripts (`.deb` in `dist/`, for binary crates)
+3. **`skeleton-deb`** — Only when `package: true` in `.skeleton.yaml` (default `true`): wire `package` and `.make/package.sh` (`.deb` in `dist/`, installed manually via `dpkg`, for binary crates)
 4. **`skeleton-gitignore`** — Add **SECRETS**, **RUST** (`target/`, `*.rs.bk`; `dist/` only when `package: true`), **EDITORS**, and **OS**
 5. **`skeleton-readme`** — Create or update `README.md` and `README-PT.md`
 6. **`git-commit-suggest`** — Draft and run the `git commit` command
@@ -514,8 +514,8 @@ When scaffolding or reorganizing a complete Rust project, follow this chain in o
 - **skeleton-cpp** — Parallel “named subfolder + root orchestrator” mental model
 - **skeleton-pascal** — Same orchestrator shape for a Free Pascal program (`fpc`, `src/main.pas`, `target/units/`)
 - **skeleton-go** — Same orchestrator shape; install/uninstall script bodies live there
-- **skeleton-makefile** — Make opening lines, `.PHONY`, help, `.make/` delegation, build profiles (debug / release / Windows); for CLI binaries also use `install` / `uninstall`
-- **skeleton-deb** — `.deb` packaging (`package`, `install-system` / `uninstall-system`, binary at `/usr/bin`)
+- **skeleton-makefile** — Make opening lines, `.PHONY`, help, `.make/` delegation, build profiles (debug / release / Windows), `install` / `install-system` conventions
+- **skeleton-deb** — `.deb` packaging (`package`, binary at `/usr/bin`; manual `dpkg` install)
 - **skeleton-gitignore** — Add a **RUST** section for `target/`, `dist/`, `*.rs.bk`
 - **skeleton-readme** — Documentation structure after layout is stable
 - **skeleton-monorepo** — When the Rust package is one part of a multi-language repo
