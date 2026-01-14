@@ -22,17 +22,18 @@ git-commit-suggest/      github-repo-editor/      skeleton-cpp/
 skeleton-deb/            skeleton-gitignore/      skeleton-go/
 skeleton-makefile/       skeleton-monorepo/       skeleton-pascal/
 skeleton-platformio/     skeleton-python/         skeleton-readme/
-skeleton-rust/           skeleton-scaffold/       spec-implement-all/
-spec-implement-next/     spec-review/             spec-write/
+skeleton-rust/           skeleton-scaffold/       spec-audit/
+spec-implement-all/      spec-implement-next/     spec-rewrite/
+spec-write/
 ```
 
 ## What Is NOT Synced
 
 | Path | Reason |
 |------|--------|
-| `.cursor/skills/skills-audit` | Internal — only useful inside this repo |
-| `.cursor/skills/skills-sync-check` | Internal — only useful inside this repo |
-| `.cursor/skills/skills-sync` | This skill itself — project-local |
+| `.agents/skills/skills-audit` | Internal — only useful inside this repo |
+| `.agents/skills/skills-sync-check` | Internal — only useful inside this repo |
+| `.agents/skills/skills-sync` | This skill itself — project-local |
 | `.claude/skills/*` (if present) | Internal mirrors — not copied by this script |
 | `.claude/agents/` | Project-local infrastructure |
 | `.claude/commands/` | Project-local infrastructure |
@@ -115,7 +116,7 @@ OBSOLETE=(
   makefile-skeleton readme-skeleton
   project-specs rebuild-from-zero
   next-spec-task all-spec-tasks specs-reviewer
-  spec-project spec-reviewer spec-task-next spec-task-all
+  spec-project spec-reviewer spec-task-next spec-task-all spec-review
   git-gfc-history git-rebuild-from-zero
 )
 
@@ -144,7 +145,7 @@ done
 
 - Safe to run multiple times — overwrites with the latest version each time.
 - Destinations that do not exist are skipped — the script **never** creates them. Create the skills folder yourself (or let the tool create it) before syncing.
-- Does **not** copy project-local `.cursor/skills/` or `.claude/` infrastructure.
+- Does **not** copy project-local `.agents/skills/` (or `.claude/` / `.cursor/`) infrastructure.
 - Does **not** delete unrelated skills already present in the destinations. A renamed skill disappears only when its old directory name is listed in `OBSOLETE`.
 
 ## Related Skills

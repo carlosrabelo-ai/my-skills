@@ -112,7 +112,8 @@ Report:
 ## Related Skills
 
 - **spec-write** — Spec suite shape, status lifecycle, canonical `non-doc` vs `documentation` classification, and atomic task rules
-- **spec-review** — Audit and tighten a `specs/` suite before running implementation tasks
+- **spec-rewrite** — Rewrite an existing `specs/` suite from scratch around current code/tests (zero-delta) and run **spec-audit**
+- **spec-audit** — Audit and tighten a `specs/` suite before running implementation tasks
 - **spec-implement-all** — Drains non-doc work across suites, then documentation tasks
 - **git-commit-suggest** — Drafts Conventional Commits `git add` and `git commit` commands in Phase 2
 - **skeleton-scaffold** — Consulted when a task creates or modifies repository layout, Makefiles, `.deb` packaging, `.gitignore`, or READMEs

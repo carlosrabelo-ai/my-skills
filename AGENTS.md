@@ -9,9 +9,9 @@ Central repository for agent skills (Claude Code, Cursor Agent Skills, and other
 - **All SKILL.md files must be written entirely in English.** These files only become real skills after being synced to the destination directories via `/skills-sync`. Until then, they are source files — write them as if they are already deployed.
 - **Skill content must be agent- and version-agnostic.** In `*/SKILL.md`, avoid mentioning specific runtimes or destinations (for example “Cursor”, “Claude”, `~/.cursor/skills/`, `~/.claude/skills/`). If you need to refer to syncing, say “all destinations” and rely on `/skills-sync`.
 - **Public skills collaborate via `## Related Skills`.** Cross-links must name other **public** skills only (never project-local `skills-audit` / `skills-sync` / `skills-sync-check`). Shared conventions (Make help, install paths, Conventional Commits types) live in one owner skill and are referenced, not forked.
-- **Edit skills ONLY in this repository** (project-local trees: root `*/SKILL.md`, `.cursor/`, `.agents` → `.cursor`). Never create, edit, delete, or “fix drift” under any **global** install path (`~/.agents/skills/`, `~/.cursor/skills/`, `~/.claude/skills/`, etc.).
+- **Edit skills ONLY in this repository** (project-local trees: root `*/SKILL.md`, `.agents/skills/`). Never create, edit, delete, or “fix drift” under any **global** install path (`~/.agents/skills/`, `~/.cursor/skills/`, `~/.claude/skills/`, etc.).
 - **Global paths are untouched unless `/skills-sync` is running.** The only allowed write to destinations is the `skills-sync` script itself, and only when the user explicitly invokes that skill. Do not run `/skills-sync` automatically; do not manually `cp`/`rm` into global folders as a shortcut.
-- The `skills-sync` skill (in `.cursor/skills/`) is exclusive to this project and is not copied to global directories as part of public sync.
+- The `skills-sync` skill (in `.agents/skills/`) is exclusive to this project and is not copied to global directories as part of public sync.
 - **Cursor:** do not author skills under `~/.cursor/skills-cursor/` — that directory is reserved for Cursor-built-in skills.
 
 ## Skill Inventory
@@ -36,12 +36,13 @@ Public skills (synced to all destinations via `/skills-sync`):
 | skeleton-readme | documentation | agent | ✓ |
 | skeleton-rust | project | agent | ✓ |
 | skeleton-scaffold | project | agent | ✓ |
+| spec-audit | documentation | manual | ✓ |
 | spec-implement-all | documentation | manual | ✓ |
 | spec-implement-next | documentation | manual | ✓ |
-| spec-review | documentation | manual | ✓ |
+| spec-rewrite | documentation | manual | ✓ |
 | spec-write | documentation | manual | ✓ |
 
-Internal skills (`.cursor/skills/` — not synced globally):
+Internal skills (`.agents/skills/` — not synced globally):
 
 | Skill | Purpose |
 |-------|---------|

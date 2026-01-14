@@ -61,14 +61,15 @@ Skills `manual` rodam quando você as invoca. Skills `agent` carregam quando a t
 
 | Skill | Modo | Descrição |
 |-------|------|-----------|
+| `spec-audit` | manual | Audita e corrige uma suíte `specs/` em ordem numérica, validando conformidade com a cadeia `skeleton-scaffold`, docs-last, checkpoints humanos, tasks atômicas e paridade do INDEX/DAG. |
 | `spec-implement-all` | manual | Repete `spec-implement-next` com scanner determinístico de fila até zerar todas as tasks (não-doc primeiro, depois docs), um commit por task. |
 | `spec-implement-next` | manual | Implementa a próxima task aberta da spec ativa com leitura completa, gates de task/spec e um `git commit`. |
-| `spec-review` | manual | Revisa e corrige uma suíte `specs/` em ordem numérica, validando conformidade com a cadeia `skeleton-scaffold`, docs-last, checkpoints humanos, tasks atômicas e paridade do INDEX/DAG. |
+| `spec-rewrite` | manual | Reescreve uma suíte `specs/` do zero a partir do código e testes atuais (zero-delta, sem histórico evolutivo), verifica cobertura de reconstrução e roda `spec-audit` automaticamente. |
 | `spec-write` | manual | Gera ou atualiza uma suíte `specs/` autocontida (`INDEX.md`, `TEMPLATE.md`, `000-constitution.md` e `001..NNN`) carregando `skeleton-scaffold` (Contract Mode) e sua cadeia a partir do `TODO.md`, código e testes. |
 
 ### Internas
 
-Ficam em `.cursor/skills/` e não são copiadas para os destinos globais.
+Ficam em `.agents/skills/` e não são copiadas para os destinos globais.
 
 | Skill | Modo | Descrição |
 |-------|------|-----------|
@@ -96,7 +97,7 @@ git clone https://github.com/carlosrabelo-ai/my-skills
 cd my-skills
 ```
 
-Em seguida, execute **skills-sync** a partir deste repositório (por exemplo `/skills-sync`, ou o bloco bash em `.cursor/skills/skills-sync/SKILL.md`).
+Em seguida, execute **skills-sync** a partir deste repositório (por exemplo `/skills-sync`, ou o bloco bash em `.agents/skills/skills-sync/SKILL.md`).
 
 Isso copia cada skill pública (um diretório na raiz com `SKILL.md`) para cada destino existente. Apaga os nomes obsoletos primeiro e depois substitui os diretórios atuais. Destinos em falta são ignorados.
 
@@ -111,13 +112,13 @@ cp -r git-commit-suggest ~/.cursor/skills/
 
 No Claude Code, invoque uma skill manual com um comando slash (por exemplo `/git-commit-suggest`). No Cursor, invoque pela UI de Agent Skills ou nomeando a skill na tarefa.
 
-As skills de agente carregam quando a tarefa corresponde. **skeleton-scaffold** detecta o stack. Um **skeleton-\\*** específico vale quando a tarefa já é só daquele layout. **spec-write**, **spec-review**, **spec-implement-next** e **spec-implement-all** rodam só quando invocadas.
+As skills de agente carregam quando a tarefa corresponde. **skeleton-scaffold** detecta o stack. Um **skeleton-\\*** específico vale quando a tarefa já é só daquele layout. **spec-write**, **spec-rewrite**, **spec-audit**, **spec-implement-next** e **spec-implement-all** rodam só quando invocadas.
 
 ## Estrutura do Projeto
 
 ```
 my-skills/
-├── .cursor/skills/          ← skills-audit, skills-sync, skills-sync-check
+├── .agents/skills/          ← skills-audit, skills-sync, skills-sync-check
 ├── git-commit-suggest/
 ├── github-repo-editor/
 ├── skeleton-cpp/
@@ -132,9 +133,10 @@ my-skills/
 ├── skeleton-readme/
 ├── skeleton-rust/
 ├── skeleton-scaffold/
+├── spec-audit/
 ├── spec-implement-all/
 ├── spec-implement-next/
-├── spec-review/
+├── spec-rewrite/
 ├── spec-write/
 ├── AGENTS.md
 ├── README.md

@@ -1,7 +1,7 @@
 ---
-name: spec-review
+name: spec-audit
 description: >-
-  Reviews every file in a specs/ suite in numeric order and applies structural,
+  Audits every file in a specs/ suite in numeric order and applies structural,
   cross-spec, and skeleton-scaffold chain compliance fixes without stopping
   between files: docs-last ordering, human checkpoints, atomic task splits,
   INDEX/shape/DAG/status parity, and layout/Makefile/deb/gitignore/README
@@ -12,9 +12,9 @@ category: documentation
 shared: true
 ---
 
-# Review Specs
+# Audit Specs
 
-Review and fix every specification in the chosen `specs/` directory, in numeric order, without asking whether to continue between files. File shape and canonical classification (`non-doc` vs `documentation`) are owned by **spec-write**. Repository layout, Makefile, `.deb` packaging, `.gitignore`, and README rules are audited against **skeleton-scaffold** (`Contract Mode`) and its applicable chain. Product/domain rules (opcodes, APIs, error enums, domain semantics) come only from `000-constitution.md` and the project's `AGENTS.md`.
+Audit and fix every specification in the chosen `specs/` directory, in numeric order, without asking whether to continue between files. File shape and canonical classification (`non-doc` vs `documentation`) are owned by **spec-write**. Repository layout, Makefile, `.deb` packaging, `.gitignore`, and README rules are audited against **skeleton-scaffold** (`Contract Mode`) and its applicable chain. Product/domain rules (opcodes, APIs, error enums, domain semantics) come only from `000-constitution.md` and the project's `AGENTS.md`.
 
 ## Core rules
 
@@ -31,7 +31,7 @@ Review and fix every specification in the chosen `specs/` directory, in numeric 
    - Dependencies must form a strict backward DAG (every listed id exists in `INDEX.md` and is numerically smaller than the current spec).
 4. **Propagate shared facts.** If a change to spec `X` alters a name, limit, error string, or public signature that later specs or the constitution also state, update those files in the same pass so they do not contradict each other.
 5. **Domain gates are local; skeleton contracts are global.** Apply domain/product checks (opcodes, APIs, formats, error enums) only when `000-constitution.md` or `AGENTS.md` states them — do not import another project's domain rules. By contrast, always audit repository layout, Makefiles, `.deb` packaging, `.gitignore`, and README structure against **skeleton-scaffold** (`Contract Mode`) and the stack's chain.
-6. **Skeleton contract compliance.** Before reviewing `000`..`NNN`, detect the stack and read `.skeleton.yaml` (if present, plus `000-constitution.md` overrides) via **skeleton-scaffold** (`Contract Mode`), then load its applicable chain (`skeleton-<lang>`, **skeleton-makefile**, **skeleton-deb** only when compiled Go/C++/Rust/Pascal CLI **and** `package: true`, **skeleton-gitignore**, **skeleton-readme`). Respect intentionally disabled `.skeleton.yaml` flags (`install: false`, `package: false`, `install_system: false`, `windows: false`) — do not flag disabled targets or `dist/` as missing. Audit `000-constitution.md`, `001-foundation.md`, `002-test-infrastructure.md`, optional packaging, and documentation specs against the `Chain → Spec Suite Mapping` in **skeleton-scaffold**, and fix deviations immediately (for example: `Cargo.toml`/`src/` at root in Rust instead of `projectname/`, `cmd/` at root in Go, missing root+component Makefile pair in C++/Rust/Pascal, Makefile lacking `.make/` scripts or `quality` missing tests, Makefile target aliases such as `deb: package` / `format: fmt` / `tests: test`, `install-system` / `uninstall-system` missing when `install_system: true` or invoking `dpkg` instead of copying/removing `target/release/<binary>` in `/usr/local/bin`, `package` missing when `package: true` or paired with a `deb` alias, `make build` producing a release binary instead of the debug build (release belongs to `build-linux`), `build-windows` present without `windows: true` in `.skeleton.yaml` or Windows named in `AGENTS.md`, `.gitignore` missing banners/`target/` (or `dist/` when `package: true`) or ignoring AI tooling, build output in `bin/` instead of `target/debug/` / `target/release/` on compiled stacks, or missing `README*` stub + `LICENSE` in `001` / bilingual parity in final docs). Propagate fixes from `000` to `001`..`NNN` and ensure every rule is materialized concretely inside the spec text (not left as bare skill-name pointers).
+6. **Skeleton contract compliance.** Before auditing `000`..`NNN`, detect the stack and read `.skeleton.yaml` (if present, plus `000-constitution.md` overrides) via **skeleton-scaffold** (`Contract Mode`), then load its applicable chain (`skeleton-<lang>`, **skeleton-makefile**, **skeleton-deb** only when compiled Go/C++/Rust/Pascal CLI **and** `package: true`, **skeleton-gitignore**, **skeleton-readme`). Respect intentionally disabled `.skeleton.yaml` flags (`install: false`, `package: false`, `install_system: false`, `windows: false`) — do not flag disabled targets or `dist/` as missing. Audit `000-constitution.md`, `001-foundation.md`, `002-test-infrastructure.md`, optional packaging, and documentation specs against the `Chain → Spec Suite Mapping` in **skeleton-scaffold**, and fix deviations immediately (for example: `Cargo.toml`/`src/` at root in Rust instead of `projectname/`, `cmd/` at root in Go, missing root+component Makefile pair in C++/Rust/Pascal, Makefile lacking `.make/` scripts or `quality` missing tests, Makefile target aliases such as `deb: package` / `format: fmt` / `tests: test`, `install-system` / `uninstall-system` missing when `install_system: true` or invoking `dpkg` instead of copying/removing `target/release/<binary>` in `/usr/local/bin`, `package` missing when `package: true` or paired with a `deb` alias, `make build` producing a release binary instead of the debug build (release belongs to `build-linux`), `build-windows` present without `windows: true` in `.skeleton.yaml` or Windows named in `AGENTS.md`, `.gitignore` missing banners/`target/` (or `dist/` when `package: true`) or ignoring AI tooling, build output in `bin/` instead of `target/debug/` / `target/release/` on compiled stacks, or missing `README*` stub + `LICENSE` in `001` / bilingual parity in final docs). Propagate fixes from `000` to `001`..`NNN` and ensure every rule is materialized concretely inside the spec text (not left as bare skill-name pointers).
 7. **Human checkpoints.** Prefer vertical slices with early feedback. When `## Goal` or `## Acceptance` only describe internal types/packages with no runnable or named integration checkpoint, strengthen them to name what a human can run or see (CLI, demo, binary, or an explicit test-only checkpoint for a pure prerequisite). **Do not** treat “create `docs/`” or “full README narrative” as the checkpoint for harness or feature specs. Foundation **should** require bootstrap `README*` + `LICENSE` early (first commit).
 8. **Documentation last.** Classify specs using the canonical rule in **spec-write** (`- Kind: documentation`, `*documentation*.md`, or Goal/Tasks primarily publishing `docs/**` or deep README expansion). Every documentation spec must carry `- Kind: documentation` and sit in a **final consecutive block** at the highest ids of the suite. If Documentation appears before feature specs — for example as `003` while later ids are product features — renumber or rewrite so documentation is last. **Bootstrap is mandatory early:** `001` (or the earliest rebuild tasks) must include root `LICENSE` and `README.md` stub (`README-PT.md` when bilingual).
 9. **Weak acceptance.** “Files exist / non-empty” for `docs/**` or deep README content is allowed **only** on documentation specs. Feature and harness specs must name a command, demo, or test. Foundation may accept existence of bootstrap `README*` + `LICENSE` as early task acceptance.
@@ -232,7 +232,7 @@ echo "OK"
 
 Human-observable Goal/Acceptance quality and semantic classification (when a doc-only spec omits `- Kind: documentation` and uses another filename slug) are checked in the semantic pass below. Add `- Kind: documentation` to any documentation spec missing it.
 
-### 2. Review each file
+### 2. Audit each file
 
 For each spec in numeric order (`000`, then `001`, …):
 
@@ -262,8 +262,9 @@ Use `none` when that column had no edits for that id. For `Skeleton`, use `ok` w
 
 ## Related Skills
 
-- **spec-write** — Suite layout, status lifecycle, canonical `non-doc` vs `documentation` classification, vertical slices, atomic tasks, and section order this review enforces
-- **skeleton-scaffold** — Canonical Contract Mode and `Chain → Spec Suite Mapping` audited during review
+- **spec-write** — Suite layout, status lifecycle, canonical `non-doc` vs `documentation` classification, vertical slices, atomic tasks, and section order this audit enforces
+- **spec-rewrite** — Rewrites an existing `specs/` suite from scratch around current code/tests (zero-delta) and runs this audit automatically at the end
+- **skeleton-scaffold** — Canonical Contract Mode and `Chain → Spec Suite Mapping` audited during the pass
 - **skeleton-makefile** — Standard Makefile opening lines, single alphabetical `.PHONY`, `grep+awk` help, `.make/` scripts, and `quality` with tests
 - **skeleton-deb** — `.deb` packaging contract (`package`, `/usr/bin`, no `deb` alias; manual `dpkg` install) for compiled CLIs
 - **skeleton-gitignore** — Canonical `.gitignore` banners (`dist/`, source-not-ignored, no AI tooling ignores)

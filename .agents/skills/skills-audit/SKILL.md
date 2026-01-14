@@ -14,7 +14,7 @@ Read every public SKILL.md in this repository, check it against the structural a
 ## Scope
 
 - Audit target: all `*/SKILL.md` files at the **project root** (one level deep, glob `<root>/*/SKILL.md`)
-- Exclude: `.claude/skills/` and `.cursor/skills/` — internal skills are not copied globally
+- Exclude: `.agents/skills/` (and legacy `.claude/skills/`, `.cursor/skills/`) — internal skills are not copied globally
 - Determine the project root with `git rev-parse --show-toplevel` (from the repo root or any subdirectory)
 
 ## Checks
@@ -33,7 +33,7 @@ Run all checks on every file. Record findings keyed by the IDs below.
 | `RELATED-VALID` | Every bold `**skill-name**` reference in `## Related Skills` of a public skill resolves to an existing root `<skill-name>/SKILL.md` and never references internal skills (`skills-*`) |
 | `AGNOSTIC` | Public skills (`shared: true`) never name specific runtimes (`Cursor`, `Claude`) or global destination paths (`~/.cursor/`, `~/.claude/`, `~/.agents/`, `~/.codex/`, `~/.config/opencode/`, `~/.gemini/`, `~/.qwen/`) |
 | `LANG` | All content (headings and body) is in English — use contextual judgment, not mechanical word-matching |
-| `INVENTORY-SYNC` | The set of root `*/SKILL.md` directories matches `AGENTS.md`, `README.md`, `README-PT.md`, and the snapshot in `.cursor/skills/skills-sync/SKILL.md` |
+| `INVENTORY-SYNC` | The set of root `*/SKILL.md` directories matches `AGENTS.md`, `README.md`, `README-PT.md`, and the snapshot in `.agents/skills/skills-sync/SKILL.md` |
 
 Additionally, note (informational only, not an error) any `-create` skill missing a matching `-migrate` counterpart, or vice versa (check dynamically for `*-create` / `*-migrate` directories).
 
@@ -117,7 +117,7 @@ for p in skills:
 agents_set = set(re.findall(r"^\|\s*([a-z0-9-]+)\s*\|.*✓", open("AGENTS.md", encoding="utf-8").read(), re.M))
 readme_set = set(re.findall(r"^\|\s*`([a-z0-9-]+)`\s*\|", open("README.md", encoding="utf-8").read(), re.M)) - {"skills-audit", "skills-sync", "skills-sync-check"}
 readme_pt_set = set(re.findall(r"^\|\s*`([a-z0-9-]+)`\s*\|", open("README-PT.md", encoding="utf-8").read(), re.M)) - {"skills-audit", "skills-sync", "skills-sync-check"}
-sync_blk = re.search(r"## What Gets Synced.*?```\n(.*?)```", open(".cursor/skills/skills-sync/SKILL.md", encoding="utf-8").read(), re.S)
+sync_blk = re.search(r"## What Gets Synced.*?```\n(.*?)```", open(".agents/skills/skills-sync/SKILL.md", encoding="utf-8").read(), re.S)
 sync_set = {s.rstrip("/") for s in (sync_blk.group(1).split() if sync_blk else [])}
 for label, s in [("AGENTS.md", agents_set), ("README.md", readme_set), ("README-PT.md", readme_pt_set), ("skills-sync", sync_set)]:
     diff_extra = sorted(s - public)
@@ -159,7 +159,7 @@ SUMMARY: 20 audited | 18 clean | 2 issues | 2 auto-fixed | 0 need manual attenti
 
 - Safe to run multiple times — idempotent.
 - Does not commit changes — the user commits manually.
-- Skips `.claude/skills/` and `.cursor/skills/` — internal skills are not audited.
+- Skips `.agents/skills/` (and legacy `.claude/skills/`, `.cursor/skills/`) — internal skills are not audited.
 
 ## Related Skills
 

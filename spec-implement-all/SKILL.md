@@ -144,6 +144,7 @@ Report:
 ## Related Skills
 
 - **spec-implement-next** — Implements one task, enforces task/spec gates, drafts via `git-commit-suggest`, and executes one commit
-- **spec-review** — Tighten and validate all suites structurally before running a full implementation drain
+- **spec-rewrite** — Rewrite an existing `specs/` suite from scratch around current code/tests (zero-delta) before a clean-room rebuild drain
+- **spec-audit** — Tighten and validate all suites structurally before running a full implementation drain
 - **spec-write** — Canonical spec layout, status lifecycle, and `non-doc` vs `documentation` classification
 - **git-commit-suggest** — Conventional Commits `git add` and `git commit` formatting

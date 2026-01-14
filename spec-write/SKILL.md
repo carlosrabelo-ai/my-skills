@@ -5,7 +5,7 @@ description: >-
   000-constitution.md, 001-foundation.md, 002-test-infrastructure.md, and
   numbered 003..NNN) loading skeleton-scaffold (Contract Mode) and the stack's
   full skeleton chain, with vertical slices, code/tests before public docs,
-  early human checkpoints, and atomic tasks. Prefer spec-review next.
+  early human checkpoints, and atomic tasks. Prefer spec-audit next.
 disable-model-invocation: true
 mode: manual
 category: documentation
@@ -98,7 +98,7 @@ Every suite starts with these three files. The filenames are fixed. Do not give 
 
 #### Canonical Classification (`non-doc` vs `documentation`)
 
-This skill owns the canonical classification rule referenced by **spec-review**, **spec-implement-next**, and **spec-implement-all**:
+This skill owns the canonical classification rule referenced by **spec-rewrite**, **spec-audit**, **spec-implement-next**, and **spec-implement-all**:
 
 - A numbered spec (`001`..`NNN`) is **`documentation`** if **any** of the following holds:
   1. Its metadata header sets `- Kind: documentation`.
@@ -335,7 +335,7 @@ None. This constitution is inherited by all subsequent specifications.
 
 ## Updating an Existing Suite
 
-When `specs/` already exists, do not rewrite the whole suite by default. Reconcile drift against code and tests, tighten weak Goals/Acceptance/Tasks, add the next vertical slice as `NNN+1` (or split an oversized draft), and preserve stable ids/slugs unless the user asks to renumber. After generating or updating, prefer running **spec-review** before **spec-implement-next** / **spec-implement-all**.
+When `specs/` already exists, do not rewrite the whole suite by default. Reconcile drift against code and tests, tighten weak Goals/Acceptance/Tasks, add the next vertical slice as `NNN+1` (or split an oversized draft), and preserve stable ids/slugs unless the user asks to renumber. When the suite has evolved into a delta log or drifted significantly and you want a clean state-only suite rebuilt from the current codebase, use **spec-rewrite** instead. After generating or updating, prefer running **spec-audit** before **spec-implement-next** / **spec-implement-all**.
 
 ---
 
@@ -343,7 +343,8 @@ When `specs/` already exists, do not rewrite the whole suite by default. Reconci
 
 When a repository has `specs/` and the user asks to implement work from it, do not improvise a second loop:
 
-- **Tighten the suite text before implementing** — follow **spec-review** (especially after a fresh or updated write).
+- **Rewrite an evolved suite from current code/tests** — follow **spec-rewrite** (zero-delta, runs **spec-audit** automatically at the end).
+- **Tighten the suite text before implementing** — follow **spec-audit** (especially after a fresh or updated write).
 - **One task, then a commit** — follow **spec-implement-next**.
 - **Every open task, one commit each** — follow **spec-implement-all**.
 
@@ -369,7 +370,7 @@ Before finishing, verify all of the following:
 - [ ] Every documentation / deep-README / `docs/` spec carries `- Kind: documentation` and sits in the **last** consecutive documentation block; no Documentation spec sits before feature specs in the same suite.
 - [ ] No obvious multi-deliverable task remains without an indivisible-commit justification.
 - [ ] If `TODO.md` existed, 100% of its items are represented in `## Tasks` across `001`..`NNN`, and `TODO.md` is removed if confirmed by the user.
-- [ ] **spec-review** is recommended next before implementation starts.
+- [ ] **spec-audit** is recommended next before implementation starts.
 
 ## Related Skills
 
@@ -379,7 +380,8 @@ Before finishing, verify all of the following:
 - **skeleton-gitignore** — Canonical `.gitignore` sections referenced in the constitution
 - **skeleton-readme** — Bootstrap `README*` stub (first commit) vs full bilingual depth; `docs/` and deep README land in last documentation specs
 - **git-commit-suggest** — Suggest Conventional Commits commands after completing each spec task
-- **spec-review** — Structural and cross-spec review (docs-last, human checkpoints, atomic-task splits); run after write, before implement
+- **spec-rewrite** — Rewrite an existing `specs/` suite from scratch around current code/tests (zero-delta) and run **spec-audit** automatically
+- **spec-audit** — Structural and cross-spec audit (docs-last, human checkpoints, atomic-task splits); run after write, before implement
 - **spec-implement-next** — Implement the next unchecked task and commit it (defers docs while code work remains)
 - **spec-implement-all** — Drain non-doc work across suites, then documentation tasks
 

@@ -5,7 +5,7 @@ description: >-
   one language/platform skeleton, then chains skeleton-makefile, skeleton-deb
   for compiled CLIs, skeleton-gitignore, and skeleton-readme) and Contract Mode
   (read-only layout and tooling specification consumed by spec-write,
-  spec-review, and spec-implement-next).
+  spec-rewrite, spec-audit, and spec-implement-next).
 mode: agent
 category: project
 shared: true
@@ -77,10 +77,10 @@ windows: false
 
 ## Spec Integration (Contract Mode)
 
-When consulted by **spec-write**, **spec-review**, or **spec-implement-next**, **skeleton-scaffold** operates in **Contract Mode** rather than Apply Mode:
+When consulted by **spec-write**, **spec-rewrite**, **spec-audit**, or **spec-implement-next**, **skeleton-scaffold** operates in **Contract Mode** rather than Apply Mode:
 
 1. **Detect the stack and config:** use **## Detection** above, or on greenfield repositories with no source/build files yet, read the stack from `specs/000-constitution.md`, `TODO.md`, `AGENTS.md`, or the user's prompt (ask if still ambiguous). Read `.skeleton.yaml` if present (or user-stated capability overrides on greenfield repos) using the defaults in **## Project Configuration (`.skeleton.yaml`)**.
-2. **Do not create or edit code/build files during spec authoring or review:** **spec-write** and **spec-review** only read this contract to write or validate `specs/`; actual file creation happens later during implementation or Apply Mode.
+2. **Do not create or edit code/build files during spec authoring or audit:** **spec-write**, **spec-rewrite**, and **spec-audit** only read this contract to write or validate `specs/`; actual file creation happens later during implementation or Apply Mode.
 3. **Resolve the full chain:** load the matching language/platform skeleton plus **skeleton-makefile**, **skeleton-deb** (only when the stack is a compiled CLI in Go, C++, Rust, or Pascal **and** `package: true` — including compiled CLI components inside a monorepo; skip when `package: false`, for pure libraries, Python, and PlatformIO), **skeleton-gitignore**, and **skeleton-readme**.
 4. **Materialize concrete rules in the specs:** following *"Specs are the definition"*, spell out exact directory paths, Makefile targets, `.make/*.sh` scripts, ignore rules, and packaging steps directly inside `specs/` — never write a vague pointer such as *"follow skeleton-rust"*.
 
@@ -127,5 +127,6 @@ When consulted by **spec-write**, **spec-review**, or **spec-implement-next**, *
 - **skeleton-readme** — Always chained after gitignore
 - **git-commit-suggest** — Suggest the `git commit` command once scaffolding is complete
 - **spec-write** — Consumes this skill's Contract Mode and chain when authoring `000`..`NNN`
-- **spec-review** — Audits `specs/` layout and tooling contracts against this skill's chain
+- **spec-rewrite** — Consumes this skill's Contract Mode and chain when rewriting `specs/` from current code/tests
+- **spec-audit** — Audits `specs/` layout and tooling contracts against this skill's chain
 - **spec-implement-next** — Consults this chain whenever a spec task creates or changes layout, Makefile, deb packaging, `.gitignore`, or README files

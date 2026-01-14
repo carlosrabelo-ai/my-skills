@@ -24,7 +24,7 @@ Compare each public skill in the source repo against every **existing** sync des
 
 ## Scope
 
-- **Source**: root-level directories containing a `SKILL.md` (excludes `.claude/` and `.cursor/`)
+- **Source**: root-level directories containing a `SKILL.md` (excludes `.agents/`, `.claude/`, and `.cursor/`)
 - **Destinations**: same modern targets as `skills-sync` — only directories that already exist
 
 ## Execute
@@ -103,7 +103,7 @@ echo ""
 echo "STALE NAMES"
 echo "==========="
 stale=0
-obsolete_file="$PROJECT_ROOT/.cursor/skills/skills-sync/SKILL.md"
+obsolete_file="$PROJECT_ROOT/.agents/skills/skills-sync/SKILL.md"
 if [ ! -f "$obsolete_file" ]; then
   echo "error: cannot read obsolete list: $obsolete_file" >&2
   exit 1
@@ -145,7 +145,7 @@ fi
 ## Notes
 
 - Safe to run multiple times — read-only, makes no changes.
-- Does not check skills inside `.claude/skills/` or `.cursor/skills/` (internal skills are not synced).
+- Does not check skills inside `.agents/skills/`, `.claude/skills/`, or `.cursor/skills/` (internal skills are not synced).
 - Destinations that do not exist are skipped — no false MISSING for tools you have not installed.
 - DRIFT is detected via `diff -rq` (recursive content comparison).
 - STALE names come from the `OBSOLETE` array in `skills-sync`. The check only reports them; `/skills-sync` deletes them.
