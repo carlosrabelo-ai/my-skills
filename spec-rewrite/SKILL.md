@@ -56,6 +56,7 @@ Before deleting or replacing any file under `specs/`, inspect the repository bri
    - Extract constitutional invariants that still hold in the current code.
    - Record any open/unimplemented specs or tasks to confirm with the user (Carry forward vs Drop).
    - Record the previous spec count and IDs for the final report.
+4. **Check persistent project memory (optional)**: If a persistent project memory tool is available in the session, consult it to understand durable decisions and dead ends behind the current design (never overriding live code and tests as the single source of truth).
 
 ### 2. Design the Clean State-Only Sequence (`000`..`NNN`)
 
@@ -97,6 +98,7 @@ Provide a concise summary:
 - Unimplemented old specs disposition (`none`, `carried forward` with new IDs, or `dropped`)
 - Rebuild completeness check result (confirming zero orphaned active modules/tests/docs)
 - Final **spec-audit** verification table and exit status.
+- If a persistent project memory tool is available in the session, supersede or retract stale memory entries referencing removed features/specs and record a concise baseline note.
 
 ## Validation Checklist
 
@@ -108,6 +110,7 @@ Provide a concise summary:
 - [ ] Status/checkbox mode and carried-forward open specs match the user's confirmation.
 - [ ] No file outside the target `specs/` directory was modified.
 - [ ] **spec-audit** ran automatically at the end and exited 0 with a clean report table.
+- [ ] If a persistent project memory tool is available in the session, stale entries referencing removed features/specs were superseded or retracted.
 
 ## Related Skills
 

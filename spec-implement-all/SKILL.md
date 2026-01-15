@@ -140,6 +140,7 @@ Report:
 - Every commit hash and subject in chronological order
 - **Global Completion Gate** verification output (`OPEN_NONDOC=0 OPEN_DOC=0 PARITY_ERRORS=0`)
 - Failure location (`pass + suite + task + reason`) if aborted early.
+- If a persistent project memory tool is available in the session, update project memory once at the end of the run: record durable cross-cutting decisions or dead ends encountered, clear completed work-in-progress entries, or record a concrete `WIP`/`NEXT` entry if the run aborted early.
 
 ## Related Skills
 

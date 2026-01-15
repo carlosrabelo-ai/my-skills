@@ -260,6 +260,8 @@ Run the structural check again. It must exit 0. Then give a short table:
 
 Use `none` when that column had no edits for that id. For `Skeleton`, use `ok` when the spec already matched the **skeleton-scaffold** chain, `fixed` when edited for layout/Makefile/deb/gitignore/README alignment, and `—` for pure domain specs unaffected by skeleton contracts. For `Docs-last`, use `ok` when the suite already ended with documentation (or has none), `fixed` when you moved/renumbered, and `—` for non-doc rows that needed no check.
 
+If a persistent project memory tool is available in the session and the audit renumbered specs or settled durable contract fixes, update or supersede affected memory entries.
+
 ## Related Skills
 
 - **spec-write** — Suite layout, status lifecycle, canonical `non-doc` vs `documentation` classification, vertical slices, atomic tasks, and section order this audit enforces

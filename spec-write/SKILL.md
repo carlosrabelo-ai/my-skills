@@ -61,6 +61,7 @@ Before writing files, inspect the repository briefly and ask the user to confirm
    - Constants, numerical limits, bit widths, memory maps, wire/file formats, and configuration defaults.
    - Command verbs, CLI flags, environment variables, REPL prompts, and exact error/output strings.
    - Unit test files, test function names (`Test*`, `#[test]`, etc.), and integration/demo scripts (`demos/`).
+4. **Check persistent project memory (optional)**: If a persistent project memory tool is available in the session, consult active project state and history so the suite avoids reviving recorded dead ends or contradicting prior architectural decisions (`specs/` remains the self-contained source of truth).
 
 ### 2. Design the Spec Sequence (`000` .. `NNN`)
 
@@ -370,6 +371,7 @@ Before finishing, verify all of the following:
 - [ ] Every documentation / deep-README / `docs/` spec carries `- Kind: documentation` and sits in the **last** consecutive documentation block; no Documentation spec sits before feature specs in the same suite.
 - [ ] No obvious multi-deliverable task remains without an indivisible-commit justification.
 - [ ] If `TODO.md` existed, 100% of its items are represented in `## Tasks` across `001`..`NNN`, and `TODO.md` is removed if confirmed by the user.
+- [ ] If a persistent project memory tool is available in the session, durable architectural decisions established in the suite were recorded (without duplicating spec prose).
 - [ ] **spec-audit** is recommended next before implementation starts.
 
 ## Related Skills

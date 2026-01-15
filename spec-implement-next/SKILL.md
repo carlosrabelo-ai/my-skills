@@ -70,6 +70,7 @@ Do **not** create a public `docs/` tree as a side effect of foundation or harnes
    - Read `<suite>/000-constitution.md`.
    - Read the **entire** active spec (`## Goal`, `## Invariants`, `## Behavior`, `## Acceptance`, `## Out of scope`, `## Tasks`) — never implement from the one-line task bullet alone.
    - When `NNN.M` creates or modifies directory layout, `Makefile`/`.make/` scripts, `.deb` packaging, `.gitignore`, or `README*.md`, also consult **skeleton-scaffold** (`Contract Mode`) and the matching `skeleton-*` skill(s) so generated infrastructure stays faithful to the canonical templates.
+   - If a persistent project memory tool is available in the session, consult active project state and relevant dead ends before editing (disk state in `specs/` always remains the source of truth for task selection and status).
 4. **Implement `NNN.M` completely:**
    - Implement every code, config, and test artifact required for the **first unchecked task** (`- [ ] NNN.M ...`). Do not leave half-done stubs or skip tests that belong to `NNN.M`. Stop after `NNN.M` (do not start `NNN.M+1`).
    - Run the specific test function, CLI check, or command named for `NNN.M` and verify it passes.
@@ -108,6 +109,7 @@ Report:
 - Quality/test gate command run and result
 - Commit hash and subject
 - Or `deferred-docs` / `blocked-dependency` / `queue-empty` when Phase 1 stopped before implementation.
+- If a persistent project memory tool is available in the session, record any durable implementation decision or dead end discovered during the task (and record blocked or remaining work if Phase 1 stopped on `blocked-dependency` or failure); skip recording routine task completions with no lasting insight.
 
 ## Related Skills
 
