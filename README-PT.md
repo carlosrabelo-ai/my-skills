@@ -37,6 +37,7 @@ Skills `manual` rodam quando você as invoca. Skills `agent` carregam quando a t
 
 | Skill | Modo | Descrição |
 |-------|------|-----------|
+| `git-commit-execute` | manual | Delega a análise do diff para `git-commit-suggest` e executa imediatamente os comandos `git add` + `git commit` gerados (sem push) |
 | `git-commit-suggest` | manual | Analisa as mudanças no repositório e gera comandos `git add` + `git commit` no formato Conventional Commits |
 | `github-repo-editor` | manual | Gera comandos `gh repo edit` com descrição e tópicos derivados automaticamente para um repositório |
 
@@ -119,6 +120,7 @@ As skills de agente carregam quando a tarefa corresponde. **skeleton-scaffold** 
 ```
 my-skills/
 ├── .agents/skills/          ← skills-audit, skills-sync, skills-sync-check
+├── git-commit-execute/
 ├── git-commit-suggest/
 ├── github-repo-editor/
 ├── skeleton-cpp/

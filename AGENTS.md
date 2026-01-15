@@ -22,6 +22,7 @@ Public skills (synced to all destinations via `/skills-sync`):
 
 | Skill | Category | Mode | Shared |
 |-------|----------|------|--------|
+| git-commit-execute | git | manual | ✓ |
 | git-commit-suggest | git | manual | ✓ |
 | github-repo-editor | github | manual | ✓ |
 | skeleton-cpp | project | agent | ✓ |

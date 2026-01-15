@@ -18,7 +18,7 @@ Analyze current repository changes and produce a single `git add` + `git commit`
 
 - **Standalone invocation** (when invoked directly by the user):
   - **Only suggest commands — never execute them.**
-- **Delegated invocation** (when invoked as a sub-phase by another skill such as **spec-implement-next**):
+- **Delegated invocation** (when invoked as a sub-phase by another skill such as **git-commit-execute** or **spec-implement-next**):
   - Produce the exact staging paths, Conventional Commits message, and `git commit` command so the calling skill can execute them immediately.
 - Always produce exactly **one** `git add` command and **one** `git commit` command.
 - Never add `Co-authored-by` trailers.
@@ -63,6 +63,7 @@ No other text after the code block.
 
 ## Related Skills
 
+- **git-commit-execute** — Invokes this skill in delegated mode and executes the resulting `git add` and `git commit` commands
 - **github-repo-editor** — Often used after README/metadata work; this skill drafts the local commit if needed
 - **spec-implement-next** — Implements one spec task, then invokes this skill in delegated mode and executes the commit
 - **spec-implement-all** — Drains open spec queues one task and one commit at a time

@@ -18,13 +18,13 @@ Copy all public skills from this project to every **existing** global destinatio
 Only **public skills** — every root-level directory that contains a `SKILL.md` (discovered dynamically by the script; do not maintain a hardcoded list). As of the last inventory refresh:
 
 ```
-git-commit-suggest/      github-repo-editor/      skeleton-cpp/
-skeleton-deb/            skeleton-gitignore/      skeleton-go/
-skeleton-makefile/       skeleton-monorepo/       skeleton-pascal/
-skeleton-platformio/     skeleton-python/         skeleton-readme/
-skeleton-rust/           skeleton-scaffold/       spec-audit/
-spec-implement-all/      spec-implement-next/     spec-rewrite/
-spec-write/
+git-commit-execute/      git-commit-suggest/      github-repo-editor/
+skeleton-cpp/            skeleton-deb/            skeleton-gitignore/
+skeleton-go/             skeleton-makefile/       skeleton-monorepo/
+skeleton-pascal/         skeleton-platformio/     skeleton-python/
+skeleton-readme/         skeleton-rust/           skeleton-scaffold/
+spec-audit/              spec-implement-all/      spec-implement-next/
+spec-rewrite/            spec-write/
 ```
 
 ## What Is NOT Synced

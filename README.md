@@ -37,6 +37,7 @@ Names share a family prefix so related skills sort together: `git-*`, `skeleton-
 
 | Skill | Mode | Description |
 |-------|------|-------------|
+| `git-commit-execute` | manual | Delegate diff analysis to `git-commit-suggest` and immediately execute the resulting `git add` + `git commit` commands (without pushing) |
 | `git-commit-suggest` | manual | Analyze repository changes and produce `git add` + `git commit` commands using Conventional Commits |
 | `github-repo-editor` | manual | Generate `gh repo edit` commands with auto-derived description and topics for a repository |
 
@@ -119,6 +120,7 @@ Agent skills load when the task matches. **skeleton-scaffold** detects the stack
 ```
 my-skills/
 ├── .agents/skills/          ← skills-audit, skills-sync, skills-sync-check
+├── git-commit-execute/
 ├── git-commit-suggest/
 ├── github-repo-editor/
 ├── skeleton-cpp/
