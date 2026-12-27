@@ -31,7 +31,7 @@ Run all checks on every file. Record findings keyed by the IDs below.
 | `CHANGELOG` | No `## Changelog` section exists anywhere in the file |
 | `RELATED` | File contains a `## Related Skills` section |
 | `RELATED-VALID` | Every bold `**skill-name**` reference in `## Related Skills` of a public skill resolves to an existing root `<skill-name>/SKILL.md` and never references internal skills (`skills-*`) |
-| `AGNOSTIC` | Public skills (`shared: true`) never name specific runtimes (`Cursor`, `Claude`) or global destination paths (`~/.cursor/`, `~/.claude/`, `~/.agents/`, `~/.codex/`, `~/.config/opencode/`, `~/.gemini/`, `~/.qwen/`) |
+| `AGNOSTIC` | Public skills (`shared: true`) never name specific runtimes (`Cursor`, `Claude`) or global destination paths (`~/.cursor/`, `~/.claude/`, `~/.commandcode/`, `~/.codex/`, `~/.config/opencode/`, `~/.gemini/`, `~/.qwen/`) |
 | `LANG` | All content (headings and body) is in English — use contextual judgment, not mechanical word-matching |
 | `INVENTORY-SYNC` | The set of root `*/SKILL.md` directories matches `AGENTS.md`, `README.md`, `README-PT.md`, and the snapshot in `.agents/skills/skills-sync/SKILL.md` |
 
@@ -75,7 +75,7 @@ root = os.popen("git rev-parse --show-toplevel").read().strip()
 os.chdir(root)
 skills = sorted(glob.glob("*/SKILL.md"))
 public = {os.path.dirname(p) for p in skills}
-runtime_re = re.compile(r"(Cursor|Claude|~/\.cursor|~/\.claude|~/\.agents|~/\.codex|~/\.gemini|~/\.qwen|~/\.config/opencode|skills-audit|skills-sync)")
+runtime_re = re.compile(r"(Cursor|Claude|~/\.cursor|~/\.claude|~/\.commandcode|~/\.codex|~/\.gemini|~/\.qwen|~/\.config/opencode|skills-audit|skills-sync)")
 
 for p in skills:
     name = os.path.dirname(p)

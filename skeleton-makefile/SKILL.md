@@ -52,11 +52,11 @@ Before starting, determine the context:
 **After:**
 - [ ] `make help` shows all expected targets
 - [ ] `make build` produces the expected output (the debug build, when the toolchain has one — see **## Build Profiles**)
-- [ ] `make build-linux` produces the release binary (compiled projects)
+- [ ] `make build-linux` produces the Linux release binary (compiled projects)
 - [ ] `make test` runs and passes
 - [ ] `make quality` runs without errors
 - [ ] `make clean` removes build artifacts
-- [ ] No duplicate targets or target aliases (one canonical target per action; no `deb` alias)
+- [ ] No duplicate targets or target aliases (one canonical target per action; leftover `package` is renamed to `deb`)
 
 ### Migration Scenarios
 
@@ -123,7 +123,7 @@ Steps:
    build-linux: ## Release build for Linux into target/release/
    install: ## Install to ~/.local/bin (requires prior make build-linux)
    uninstall: ## Remove from ~/.local/bin (sudo only if needed)
-   package: ## Build a .deb into dist/ (requires prior make build-linux; compiled CLIs)
+   deb: ## Build a .deb into dist/ (requires prior make build-linux; compiled CLIs)
    install-system: ## Install to /usr/local/bin (requires prior make build-linux)
    uninstall-system: ## Remove from /usr/local/bin
    lint: ## Run linter
@@ -155,7 +155,7 @@ clean:
 
 **After:**
 ```makefile
-.PHONY: build build-linux clean help install install-system lint package test uninstall uninstall-system version
+.PHONY: build build-linux clean deb help install install-system lint test uninstall uninstall-system version
 ```
 
 Steps:
@@ -218,11 +218,11 @@ Common scripts to extract: `build.sh`, `build-linux.sh`, `test.sh`, `install.sh`
 
 **Install / uninstall convention** (Makefile targets + `.make/install.sh` / `.make/uninstall.sh`):
 
-Optional targets are gated by `.skeleton.yaml` (see **skeleton-scaffold** → Project Configuration): emit `install` / `uninstall` only when `install: true` (default), `install-system` / `uninstall-system` only when `install_system: true` (default for compiled CLIs; independent of `package`), and `package` only when `package: true` (default for compiled CLIs). Omit disabled targets, scripts, and `.PHONY` entries. In `.make/clean.sh`, remove `dist/` only when `package: true` (or for Python/Node projects that emit `dist/`).
+Optional targets are gated by `.skeleton.yaml` (see **skeleton-scaffold** → Project Configuration): emit `install` / `uninstall` only when `install: true` (default), `install-system` / `uninstall-system` only when `install_system: true` (default for compiled CLIs; independent of `deb`), `deb` only when `deb: true` (default for compiled CLIs), and `ins` only when `ins: true` (default `false`). Omit disabled targets, scripts, and `.PHONY` entries. In `.make/clean.sh`, remove `dist/` only when `deb: true` or `ins: true` (or for Python/Node projects that emit `dist/`).
 
 Building and installing are **separate**. Do **not** declare `install: build-linux` (or `install: build`) — `make install` only copies an already-built **release** binary from `target/release/`. Run `make build-linux` first; if the binary is missing, `install.sh` should error with a hint to run it. Do **not** pick the install path from `id -u`. Escalate with `sudo` only for the copy/remove when the destination is not writable (never compile under sudo).
 
-For **compiled** CLIs, `make install-system` simply copies `target/release/<binary>` to `/usr/local/bin` (`sudo` only if needed) and `make uninstall-system` removes `/usr/local/bin/<binary>`. Neither target depends on `build-linux` or `package`, and neither runs `dpkg`; do not add `SYSTEM=1` branches to `install.sh`. Debian packaging (`make package` → `dist/`, binary at `/usr/bin`) lives in **skeleton-deb**, and `.deb` installation/removal is always manual (`sudo dpkg -i` / `sudo dpkg -r`).
+For **compiled** CLIs, `make install-system` simply copies `target/release/<binary>` to `/usr/local/bin` (`sudo` only if needed) and `make uninstall-system` removes `/usr/local/bin/<binary>`. Neither target depends on `build-linux`, `deb`, or `ins`, and neither runs `dpkg`; do not add `SYSTEM=1` branches to `install.sh`. Debian packaging (`make deb` → `dist/`, binary at `/usr/bin`) lives in **skeleton-deb**, and `.deb` installation/removal is always manual (`sudo dpkg -i` / `sudo dpkg -r`). Windows NSIS packaging (`make ins` → `dist/*-setup.exe`) lives in **skeleton-ins** and consumes `target/release/<binary>.exe` after `make build-windows`.
 
 ```makefile
 install: ## Install to ~/.local/bin (requires prior make build-linux)
@@ -246,11 +246,12 @@ uninstall-system: ## Remove from /usr/local/bin
 | `PREFIX=/opt/foo make uninstall` | `$PREFIX/bin` |
 | `make install-system` (compiled CLIs) | `/usr/local/bin` (copies `target/release/<binary>`, `sudo` only if needed) |
 | `make uninstall-system` (compiled CLIs) | removes `/usr/local/bin/<binary>` (`sudo` only if needed) |
-| `make package` (compiled CLIs) | `.deb` in `dist/` with binary at `/usr/bin` (manual `sudo dpkg -i` / `sudo dpkg -r`; see **skeleton-deb**) |
+| `make deb` (compiled CLIs) | `.deb` in `dist/` with binary at `/usr/bin` (manual `sudo dpkg -i` / `sudo dpkg -r`; see **skeleton-deb**) |
+| `make ins` (compiled CLIs, `ins: true`) | NSIS setup `.exe` in `dist/` (see **skeleton-ins**) |
 
 Prefer the invoking user's home when the script runs under `sudo` (`SUDO_USER` → `getent passwd`). Use `install -D -m 755` for the copy. Under sudo, if the destination is inside the user's home, install as that user (`sudo -u "$SUDO_USER" install …`).
 
-Canonical script bodies for `install.sh`, `uninstall.sh`, `install-system.sh`, and `uninstall-system.sh` live in **skeleton-go** and are referenced by the other compiled skeletons; keep this rule when writing or updating them. (Python may use `install: setup` for the venv — that is not a `build` dependency, and Python has no `install-system`.) **skeleton-deb** owns only `package` / `.make/package.sh`.
+Canonical script bodies for `install.sh`, `uninstall.sh`, `install-system.sh`, and `uninstall-system.sh` live in **skeleton-go** and are referenced by the other compiled skeletons; keep this rule when writing or updating them. (Python may use `install: setup` for the venv — that is not a `build` dependency, and Python has no `install-system`.) **skeleton-deb** owns only `deb` / `.make/deb.sh`. **skeleton-ins** owns only `ins` / `.make/ins.sh`.
 
 ---
 
@@ -282,8 +283,9 @@ Language-specific variable patterns (Go's `BINARY_NAME`, `LDFLAGS`, `VERSION`; R
 
 ### Migration Rules
 
-- **One canonical target per action — never add target aliases** (for example: no `deb: package`, `format: fmt`, or `tests: test`). Rename non-standard targets directly to the canonical name, update scripts and README references, and remove redundant aliases (`deb`). Legacy `dpkg`-based `install-system` / `uninstall-system` targets (or `SYSTEM=1` branches in install/uninstall scripts) are rewritten to the simple `/usr/local/bin` copy/remove scripts consuming `target/release/<binary>`; `.deb` installation and removal are always manual (`sudo dpkg -i` / `sudo dpkg -r`).
-- **Legacy single `build` that produced a release binary** — split it into `build` (debug → `target/debug/`) and `build-linux` (release → `target/release/`) per **## Build Profiles**, and point `install` / `package` hints at `make build-linux`
+- **One canonical target per action — never add target aliases** (for example: no `package: deb`, `format: fmt`, or `tests: test`). Rename non-standard targets directly to the canonical name, update scripts and README references, and remove redundant aliases. A leftover `package` target is renamed to `deb`. Legacy `dpkg`-based `install-system` / `uninstall-system` targets (or `SYSTEM=1` branches in install/uninstall scripts) are rewritten to the simple `/usr/local/bin` copy/remove scripts consuming `target/release/<binary>`; `.deb` installation and removal are always manual (`sudo dpkg -i` / `sudo dpkg -r`).
+- **Legacy single `build` that produced a release binary** — split it into `build` (debug → `target/debug/`) and `build-linux` (Linux release → `target/release/`) per **## Build Profiles**, and point `install` / `deb` hints at `make build-linux`
+- **Adapt the Makefile where the skill is running** — when invoked from **skeleton-scaffold**, rewrite the current directory Makefile (and the paired `projectname/Makefile` for C++/Rust/Pascal) to these names even if the rest of the layout already looks canonical
 - Always test `make help` after converting the help target — if grep finds nothing, check that `##` comments are on the correct targets
 - Scripts in `.make/` must be executable (`chmod +x`) before the Makefile delegates to them
 - Do not add targets that are not needed by the project — migrate to the standard, not beyond it
@@ -316,7 +318,7 @@ quality: ## Run all quality checks
 
 `quality` is a meta-target grouping all quality checks (format, lint, type-check, vet — varies by language). See the language skeleton for the specific composition.
 
-Language-specific targets (`build-linux`, `build-windows`, `fmt`, `lint`, `vet`, `typecheck`, `setup`, `install`, `uninstall`, `package`, `install-system`, `uninstall-system`, `version`, `flash`, `monitor`, etc.) are defined in each respective skeleton; build profiles follow **### Build Profiles** below.
+Language-specific targets (`build-linux`, `build-windows`, `fmt`, `lint`, `vet`, `typecheck`, `setup`, `install`, `uninstall`, `deb`, `ins`, `install-system`, `uninstall-system`, `version`, `flash`, `monitor`, etc.) are defined in each respective skeleton; build profiles follow **### Build Profiles** below.
 
 **Complete generic example** (project without a specific language skeleton):
 
@@ -414,19 +416,19 @@ The `@` prefix suppresses echoing the command. Scripts start with `#!/usr/bin/en
 
 ### Build Profiles
 
-Compiled projects (Go, C++, Rust, Pascal) separate the everyday development build from the shippable one. Development happens on Linux, so bare `make build` is the fast debug build; release builds are named per target OS.
+Compiled projects (Go, C++, Rust, Pascal) separate the everyday development build from the shippable one. Development always happens on Linux, so bare `make build` is always the fast debug build; final Linux and Windows binaries come from `build-linux` and `build-windows`.
 
 | Target | Profile | Output | When it exists |
 |--------|---------|--------|----------------|
 | `build` | debug (symbols, no optimization/stripping) | `target/debug/<binary>` | Always, when the toolchain has a debug profile |
-| `build-linux` | release (optimized, stripped) | `target/release/<binary>` | Always for compiled projects |
-| `build-windows` | release, cross-compiled | `target/release/<binary>.exe` | **Only** when `windows: true` in `.skeleton.yaml` (legacy fallback: the project's `AGENTS.md` names Windows when the key is omitted) |
+| `build-linux` | Linux release (optimized, stripped) | `target/release/<binary>` | Always for compiled projects |
+| `build-windows` | Windows release, cross-compiled | `target/release/<binary>.exe` | When `windows: true` **or** `ins: true` in `.skeleton.yaml` (legacy fallback: the project's `AGENTS.md` names Windows when `windows` is omitted and `ins` is false) |
 
 Rules:
 
 - **`build` never writes `target/release/`.** `run` executes `target/debug/<binary>` (requires prior `make build`).
-- **`install`, `install-system`, `package`, and everything downstream consume `target/release/<binary>`** and hint `run make build-linux first` when it is missing.
-- **Windows is opt-in per project.** Before adding `build-windows` (and its `.make/build-windows.sh`), check `windows` in `.skeleton.yaml` (or the project's `AGENTS.md` when the key is omitted — see **skeleton-scaffold** → Project Configuration). If disabled, do not add the target, script, toolchain checks, or README lines for it. When migrating, remove a `build-windows` that has no matching config/reference only after confirming with the user.
+- **`install`, `install-system`, `deb`, and everything downstream of the Linux release consume `target/release/<binary>`** and hint `run make build-linux first` when it is missing. **`ins` consumes `target/release/<binary>.exe`** and hints `run make build-windows first`.
+- **Windows is opt-in per project.** Before adding `build-windows` (and its `.make/build-windows.sh`), check `windows` or `ins` in `.skeleton.yaml` (or the project's `AGENTS.md` when `windows` is omitted and `ins` is false — see **skeleton-scaffold** → Project Configuration). If both `windows` and `ins` are disabled, do not add the target, script, toolchain checks, or README lines for it. When migrating, remove a `build-windows` that has no matching config/reference only after confirming with the user.
 - **No debug profile** (interpreted languages, firmware toolchains such as PlatformIO): keep a single `build` with the toolchain's normal output; do not invent `build-linux`.
 - Each script owns one profile: `.make/build.sh` (debug), `.make/build-linux.sh`, `.make/build-windows.sh`. Shared variables (binary name, version) are duplicated as local variables or sourced from one small helper; never make `build-linux` call `build`.
 
@@ -451,7 +453,8 @@ version: ## Show version
 - **More than one shell line inside a target** — extract to a `.make/` script.
 - **A second Makefile that contains build logic** — Go and Python keep one Makefile at the language root. C++, Rust, and Pascal use a root orchestrator plus `projectname/Makefile` whose recipes are one line each and only call `../.make/*.sh`. That pair is the standard, including inside a monorepo component. A Makefile under `src/` (or any second file that runs the compiler, `fpc`, or `cargo` itself) is the anti-pattern.
 - **Scattered `.PHONY` declarations** — one declaration at the top.
-- **Target aliases (`deb: package`, `format: fmt`, `tests: test`)** — keep one canonical target per action.
+- **Target aliases (`package: deb`, `format: fmt`, `tests: test`)** — keep one canonical target per action.
+- **Leftover `package` target** — rename it to `deb`; Debian packaging is `make deb`.
 - **Tabs replaced by spaces** — Make requires hard tab characters (`\t`) for recipe lines.
 
 ---
@@ -466,14 +469,15 @@ See **skeleton-monorepo** for the full monorepo layout, root Makefile patterns, 
 
 ## Related Skills
 
-- **skeleton-go** — Go Makefile with `BINARY_NAME`, `install` / `uninstall`, `package`, and `.make/` scripts
+- **skeleton-go** — Go Makefile with `BINARY_NAME`, `install` / `uninstall`, `deb`, and `.make/` scripts
 - **skeleton-python** — Python Makefile with `setup`, `typecheck`, `.venv`, and user-local install convention
 - **skeleton-cpp** — C++ layout with root orchestrator + component Makefile and `.make/` (g++, tests, Catch2)
 - **skeleton-rust** — Rust layout with root orchestrator + component Makefile and `.make/` (`cargo build`, `cargo test`, clippy)
 - **skeleton-pascal** — Pascal layout with root orchestrator + component Makefile and `.make/` (`fpc`, `ptop`)
-- **skeleton-deb** — `.deb` packaging contract (`package`, binary at `/usr/bin`; manual `dpkg` install) for compiled CLIs
+- **skeleton-deb** — `.deb` packaging contract (`deb`, binary at `/usr/bin`; manual `dpkg` install) for compiled CLIs
+- **skeleton-ins** — Windows NSIS installer contract (`ins`, setup `.exe` in `dist/`) for compiled CLIs when `ins: true`
 - **skeleton-platformio** — PlatformIO Makefile (ESP32/ESP8266) with `flash`, `monitor`, `install-pio`, and PlatformIO scripts
 - **skeleton-monorepo** — Root orchestrator Makefile pattern for multi-component repos
-- **skeleton-readme** — Documents `make install` / `uninstall` and `make package` in Installation and Development
-- **skeleton-scaffold** — Central detection; applies one language/platform skeleton, then this skill, deb (for compiled CLIs), gitignore, and readme
+- **skeleton-readme** — Documents `make install` / `uninstall`, `make deb`, and `make ins` in Installation and Development
+- **skeleton-scaffold** — Central detection; applies one language/platform skeleton, then this skill, deb / ins (for compiled CLIs), gitignore, and readme; adapts the Makefile in the directory where it is running
 - **spec-implement-next** — Uses `make quality`, `make build`, and `make test` as Phase 1 verification gates

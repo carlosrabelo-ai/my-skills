@@ -101,9 +101,9 @@ Before starting, determine the context:
 - [ ] Single Makefile at root
 - [ ] `.make/` scripts present and executable
 - [ ] `projectname/cmd/appname/main.go` ≤ 50 lines
-- [ ] `.gitignore` has `target/` (and `dist/` when `package: true` in `.skeleton.yaml`; see **skeleton-gitignore**); a legacy `bin/` tree and `bin/.gitkeep` are removed
+- [ ] `.gitignore` has `target/` (and `dist/` when `deb: true` or `ins: true` in `.skeleton.yaml`; see **skeleton-gitignore**); a legacy `bin/` tree and `bin/.gitkeep` are removed
 - [ ] `make build` writes `target/debug/<binary>`; `make build-linux` writes `target/release/<binary>`
-- [ ] `build-windows` exists only if `windows: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows)
+- [ ] `build-windows` exists only if `windows: true` or `ins: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows)
 - [ ] `.gitignore` leaves `projectname/` tracked — `/binary-name` + `!/binary-name/`, never a bare binary name; from the `go.mod` directory, `git check-ignore -v projectname/cmd/*/main.go` prints nothing
 - [ ] Commit with clear message
 
@@ -317,7 +317,7 @@ make build
 
 **Steps**:
 
-1. **Create `.make/build.sh` (debug) and `.make/build-linux.sh` (release)** from ## Canonical Layout → `.make/` — Automation Scripts. Add `.make/build-windows.sh` only if `windows: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows).
+1. **Create `.make/build.sh` (debug) and `.make/build-linux.sh` (release)** from ## Canonical Layout → `.make/` — Automation Scripts. Add `.make/build-windows.sh` only if `windows: true` or `ins: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows).
 
 2. **Create .make/test.sh**:
 ```bash
@@ -328,14 +328,14 @@ cd "$ROOT_DIR"
 go test -v ./...
 ```
 
-3. **Create optional install/packaging scripts per `.skeleton.yaml`** (see **skeleton-scaffold** → Project Configuration): `.make/install.sh` and `.make/uninstall.sh` when `install: true`; `.make/install-system.sh` and `.make/uninstall-system.sh` when `install_system: true`; `.make/package.sh` from **skeleton-deb** when `package: true`.
+3. **Create optional install/packaging scripts per `.skeleton.yaml`** (see **skeleton-scaffold** → Project Configuration): `.make/install.sh` and `.make/uninstall.sh` when `install: true`; `.make/install-system.sh` and `.make/uninstall-system.sh` when `install_system: true`; `.make/deb.sh` from **skeleton-deb** when `deb: true`; `.make/ins.sh` from **skeleton-ins** when `ins: true`.
 
 4. **Make executable**:
 ```bash
 chmod +x .make/*.sh
 ```
 
-5. **Create/replace Makefile** at project root — use the full template under ## Canonical Layout → ### Single Makefile (must include `MAKEFLAGS`, `.DEFAULT_GOAL := help`, grep+awk `help`, `build` / `build-linux`, plus `install`/`uninstall`, `package`, and `install-system`/`uninstall-system` only when enabled in `.skeleton.yaml`).
+5. **Create/replace Makefile** at project root — use the full template under ## Canonical Layout → ### Single Makefile (must include `MAKEFLAGS`, `.DEFAULT_GOAL := help`, grep+awk `help`, `build` / `build-linux`, plus `install`/`uninstall`, `deb`, `ins`, and `install-system`/`uninstall-system` only when enabled in `.skeleton.yaml`).
 
 ---
 
@@ -451,7 +451,7 @@ func run() error {
 EOF
 ```
 
-4. **Create `.make/build.sh` (debug) and `.make/build-linux.sh` (release)** from ## Canonical Layout → `.make/` — Automation Scripts, then `chmod +x .make/*.sh`. Add `.make/build-windows.sh` only if `windows: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows).
+4. **Create `.make/build.sh` (debug) and `.make/build-linux.sh` (release)** from ## Canonical Layout → `.make/` — Automation Scripts, then `chmod +x .make/*.sh`. Add `.make/build-windows.sh` only if `windows: true` or `ins: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows).
 
 5. **Create `.make/test.sh`**:
 ```bash
@@ -743,13 +743,13 @@ go test -coverprofile=coverage.out ./...
 ```
 
 ```bash
-# Install / uninstall / package (release build first — none of these depend on build targets)
+# Install / uninstall / deb (release build first — none of these depend on build targets)
 make build-linux
 make install           # ~/.local/bin
 make uninstall         # ~/.local/bin
 make install-system    # /usr/local/bin (sudo only if needed)
 make uninstall-system  # /usr/local/bin (sudo only if needed)
-make package           # .deb into dist/ (binary at /usr/bin; install manually with sudo dpkg -i)
+make deb               # .deb into dist/ (binary at /usr/bin; install manually with sudo dpkg -i)
 ```
 
 ```bash
@@ -828,14 +828,14 @@ project-name/
 
 ```bash
 target/debug/project-name         ← Debug binary (make build) — used by make run
-target/release/project-name       ← Release binary (make build-linux) — used by install / package
-target/release/project-name.exe   ← Windows release (make build-windows; only if AGENTS.md names Windows)
+target/release/project-name       ← Release binary (make build-linux) — used by install / deb
+target/release/project-name.exe   ← Windows release (make build-windows; only if windows: true or ins: true)
 ./target/debug/project-name --help
 ```
 
 **Note**: Ignore the whole `target/` directory in root `.gitignore` (see **skeleton-gitignore**). Nothing inside it is tracked; the build scripts create `target/debug/` and `target/release/` on demand.
 
-**Migrating from `bin/`**: delete `bin/` (including `bin/.gitkeep`), replace `bin/*` / `!bin/.gitkeep` with `target/` in `.gitignore`, split the old build script into `.make/build.sh` (debug → `target/debug/`) and `.make/build-linux.sh` (release → `target/release/`), and point `install.sh` and `package.sh` at `target/release/<binary>`.
+**Migrating from `bin/`**: delete `bin/` (including `bin/.gitkeep`), replace `bin/*` / `!bin/.gitkeep` with `target/` in `.gitignore`, split the old build script into `.make/build.sh` (debug → `target/debug/`) and `.make/build-linux.sh` (release → `target/release/`), and point `install.sh` and `deb.sh` at `target/release/<binary>`.
 
 #### `cfg/` — Configuration Files (Optional)
 
@@ -860,14 +860,15 @@ Scripts execute Go commands directly — do not delegate to make. Always start w
 .make/
 ├── build.sh              # Debug build to target/debug/
 ├── build-linux.sh        # Release build to target/release/
-├── build-windows.sh      # Release build to target/release/<binary>.exe (only if AGENTS.md names Windows)
+├── build-windows.sh      # Release build to target/release/<binary>.exe (only if windows: true or ins: true)
 ├── test.sh               # Run all tests
 ├── clean.sh              # Remove target/ and dist/
 ├── install.sh            # Install to ~/.local/bin (default) or $PREFIX/bin
 ├── uninstall.sh          # Remove from ~/.local/bin (default) or $PREFIX/bin
 ├── install-system.sh     # Install release binary to /usr/local/bin (sudo only if needed)
 ├── uninstall-system.sh   # Remove binary from /usr/local/bin (sudo only if needed)
-└── package.sh            # Build .deb into dist/ (binary at /usr/bin; see skeleton-deb)
+├── deb.sh                # Build .deb into dist/ (binary at /usr/bin; see skeleton-deb)
+└── ins.sh                # Build NSIS setup into dist/ (see skeleton-ins; only when ins: true)
 ```
 
 Build profiles follow **skeleton-makefile** → Build Profiles. Go flags per profile:
@@ -914,7 +915,7 @@ echo "Release binary ready at: $TARGET_DIR/release/$BINARY_NAME"
 
 Drop `-X main.version=…` if `main` has no `version` variable.
 
-**`.make/build-windows.sh`** (release; create **only** when `windows: true` in `.skeleton.yaml` or legacy `AGENTS.md` names Windows):
+**`.make/build-windows.sh`** (release; create **only** when `windows: true` or `ins: true` in `.skeleton.yaml` or legacy `AGENTS.md` names Windows):
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
@@ -1101,7 +1102,9 @@ go clean
 rm -rf "$ROOT_DIR/target" "$ROOT_DIR/dist"
 ```
 
-**`.make/package.sh`**: only when `package: true` in `.skeleton.yaml` (see **skeleton-scaffold** → Project Configuration), use the canonical script from **skeleton-deb** (release binary → `/usr/bin` inside the `.deb`, output under `dist/`, installed/removed manually with `dpkg`).
+**`.make/deb.sh`**: only when `deb: true` in `.skeleton.yaml` (see **skeleton-scaffold** → Project Configuration), use the canonical script from **skeleton-deb** (Linux release binary → `/usr/bin` inside the `.deb`, output under `dist/`, installed/removed manually with `dpkg`).
+
+**`.make/ins.sh`**: only when `ins: true` in `.skeleton.yaml`, use the canonical script from **skeleton-ins** (Windows release `.exe` → NSIS setup under `dist/`). Also emit `build-windows` when `ins: true`.
 
 #### `projectname/` — All Source Code
 
@@ -1158,7 +1161,7 @@ MAKEFLAGS += --no-print-directory
 
 .DEFAULT_GOAL := help
 
-.PHONY: build build-linux clean fmt help install install-system lint package quality test uninstall uninstall-system
+.PHONY: build build-linux clean deb fmt help install install-system lint quality test uninstall uninstall-system
 
 BINARY_NAME := project-name
 
@@ -1197,8 +1200,8 @@ install: ## Install to ~/.local/bin (requires prior make build-linux)
 uninstall: ## Remove from ~/.local/bin (sudo only if needed)
 	@./.make/uninstall.sh
 
-package: ## Build a .deb into dist/ (requires prior make build-linux)
-	@./.make/package.sh
+deb: ## Build a .deb into dist/ (requires prior make build-linux)
+	@./.make/deb.sh
 
 install-system: ## Install to /usr/local/bin (requires prior make build-linux)
 	@./.make/install-system.sh
@@ -1207,11 +1210,18 @@ uninstall-system: ## Remove from /usr/local/bin
 	@./.make/uninstall-system.sh
 ```
 
-When `windows: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows), also add (and list `build-windows` in `.PHONY`):
+When `windows: true` or `ins: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows), also add (and list `build-windows` in `.PHONY`):
 
 ```makefile
 build-windows: ## Release build for Windows into target/release/
 	@./.make/build-windows.sh
+```
+
+When `ins: true` in `.skeleton.yaml`, also add (and list `ins` in `.PHONY`):
+
+```makefile
+ins: ## Build a Windows NSIS installer into dist/ (requires prior make build-windows)
+	@./.make/ins.sh
 ```
 
 **Key principles**:
@@ -1733,15 +1743,17 @@ When creating or migrating a complete Go project, follow the canonical order:
 
 1. **`skeleton-go`** — Establish `go.mod` at root and source under `projectname/` (`cmd/`, `internal/`, `pkg/`)
 2. **`skeleton-makefile`** — Verify opening lines, single alphabetical `.PHONY`, `grep+awk` help, `.make/` delegation, `install` / `uninstall`, and `install-system` / `uninstall-system`
-3. **`skeleton-deb`** — Wire `package` and `.make/package.sh` (`.deb` under `dist/`, installed manually via `dpkg`)
-4. **`skeleton-gitignore`** — `.gitignore` with **SECRETS**, **GO** (`target/`, `dist/`, `/binary-name`, `!/binary-name/`), **EDITORS**, and **OS**; verify `git check-ignore -v projectname/cmd/*/main.go` prints nothing
-5. **`skeleton-readme`** — `README.md` and `README-PT.md` with identical section order
-6. **`git-commit-suggest`** — Draft and run the `git commit` command
+3. **`skeleton-deb`** — Wire `deb` and `.make/deb.sh` (`.deb` under `dist/`, installed manually via `dpkg`) when `deb: true`
+4. **`skeleton-ins`** — Wire `ins` and `.make/ins.sh` (NSIS setup under `dist/`) when `ins: true`
+5. **`skeleton-gitignore`** — `.gitignore` with **SECRETS**, **GO** (`target/`, `dist/`, `/binary-name`, `!/binary-name/`), **EDITORS**, and **OS**; verify `git check-ignore -v projectname/cmd/*/main.go` prints nothing
+6. **`skeleton-readme`** — `README.md` and `README-PT.md` with identical section order
+7. **`git-commit-suggest`** — Draft and run the `git commit` command
 
 ## Related Skills
 
 - **skeleton-makefile** — Opening lines, `.PHONY`, grep+awk help, `.make/` delegation, build profiles, `install` / `install-system` convention
-- **skeleton-deb** — `.deb` packaging (`package`, binary at `/usr/bin`; manual `dpkg` install)
+- **skeleton-deb** — `.deb` packaging (`deb`, binary at `/usr/bin`; manual `dpkg` install)
+- **skeleton-ins** — Windows NSIS installer (`ins`, setup `.exe` in `dist/`) when `ins: true`
 - **skeleton-readme** — README content, section order, bilingual sync, Development targets
 - **skeleton-gitignore** — Bring `.gitignore` up to standard after reorganization
 - **skeleton-monorepo** — Multi-language monorepos with Go as one component

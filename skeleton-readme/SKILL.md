@@ -125,7 +125,7 @@ make install          # Install binary to ~/.local/bin
 make uninstall        # Remove from ~/.local/bin
 make install-system   # Install binary to /usr/local/bin
 make uninstall-system # Remove from /usr/local/bin
-make package          # Build .deb into dist/ (binary at /usr/bin)
+make deb          # Build .deb into dist/ (binary at /usr/bin)
 ```
 ```
 
@@ -155,7 +155,7 @@ make install           # Install binary to ~/.local/bin
 make uninstall         # Remove from ~/.local/bin
 make install-system    # Install binary to /usr/local/bin
 make uninstall-system  # Remove from /usr/local/bin
-make package           # Build .deb into dist/ (binary at /usr/bin)
+make deb           # Build .deb into dist/ (binary at /usr/bin)
 ```
 ```
 
@@ -172,7 +172,7 @@ make install           # Install binary to ~/.local/bin
 make uninstall         # Remove from ~/.local/bin
 make install-system    # Install binary to /usr/local/bin
 make uninstall-system  # Remove from /usr/local/bin
-make package           # Build .deb into dist/ (binary at /usr/bin)
+make deb           # Build .deb into dist/ (binary at /usr/bin)
 ```
 ```
 
@@ -189,7 +189,7 @@ make install           # Install binary to ~/.local/bin
 make uninstall         # Remove from ~/.local/bin
 make install-system    # Install binary to /usr/local/bin
 make uninstall-system  # Remove from /usr/local/bin
-make package           # Build .deb into dist/ (binary at /usr/bin)
+make deb           # Build .deb into dist/ (binary at /usr/bin)
 ```
 ```
 
@@ -399,14 +399,14 @@ cd project-name
 make build-linux
 ```
 
-Install to `~/.local/bin` (default), set `PREFIX` for a custom prefix, or install to `/usr/local/bin` with `make install-system` (`sudo` only if needed). For compiled CLIs, `make package` builds a `.deb` under `dist/` for manual installation via `dpkg`:
+Install to `~/.local/bin` (default), set `PREFIX` for a custom prefix, or install to `/usr/local/bin` with `make install-system` (`sudo` only if needed). For compiled CLIs, `make deb` builds a `.deb` under `dist/` for manual installation via `dpkg`:
 
 ```bash
 make install
 make uninstall
 make install-system     # Install binary to /usr/local/bin (sudo only if needed)
 make uninstall-system   # Remove from /usr/local/bin (sudo only if needed)
-make package            # compiled CLIs only — install manually: sudo dpkg -i dist/*.deb
+make deb            # compiled CLIs only — install manually: sudo dpkg -i dist/*.deb
 ```
 
 ### Using Go Install
@@ -416,7 +416,7 @@ go install github.com/username/project-name/cmd/project-name@latest
 ```
 ````
 
-Install path convention (only for targets enabled in `.skeleton.yaml` — see **skeleton-scaffold** → Project Configuration): `make install` / `make uninstall` → `~/.local/bin` (when `install: true`); optional `PREFIX=/opt/foo` → `$PREFIX/bin`. System-wide copy install for compiled CLIs is `make install-system` / `make uninstall-system` → `/usr/local/bin` (when `install_system: true`; independent of `package`; `sudo` only if needed). Debian packaging for compiled CLIs is `make package` (when `package: true`; binary at `/usr/bin` inside `dist/*.deb` — see **skeleton-deb**), with installation and removal always manual (`sudo dpkg -i dist/*.deb` / `sudo dpkg -r <package>`). When `install: false`, `install_system: false`, and `package: false`, `## Installation` documents build-from-source only. Do not pick the path from `id -u`. Building and installing are separate — for compiled projects, the Installation path uses `make build-linux` (release) before `make install`, `make install-system`, and `make package`; `make build` is the debug build for development. Document `make build-windows` only when `windows: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows). For Python projects, `make setup` goes before `make install`.
+Install path convention (only for targets enabled in `.skeleton.yaml` — see **skeleton-scaffold** → Project Configuration): `make install` / `make uninstall` → `~/.local/bin` (when `install: true`); optional `PREFIX=/opt/foo` → `$PREFIX/bin`. System-wide copy install for compiled CLIs is `make install-system` / `make uninstall-system` → `/usr/local/bin` (when `install_system: true`; independent of `deb`; `sudo` only if needed). Debian packaging for compiled CLIs is `make deb` (when `deb: true`; binary at `/usr/bin` inside `dist/*.deb` — see **skeleton-deb**), with installation and removal always manual (`sudo dpkg -i dist/*.deb` / `sudo dpkg -r <package>`). Windows installer packaging is `make ins` (when `ins: true`; NSIS setup `.exe` in `dist/` — see **skeleton-ins**). When `install: false`, `install_system: false`, `deb: false`, and `ins: false`, `## Installation` documents build-from-source only. Do not pick the path from `id -u`. Building and installing are separate — for compiled projects, the Installation path uses `make build-linux` (Linux release) before `make install`, `make install-system`, and `make deb`; `make build` is the debug build for development. Document `make build-windows` when `windows: true` or `ins: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows). Document `make ins` only when `ins: true`, after `make build-windows`. For Python projects, `make setup` goes before `make install`.
 
 ---
 
@@ -520,7 +520,7 @@ For Go and Python, do not show `src/` — Go uses `projectname/` (`cmd/` + `inte
 
 ### Development
 
-Always include this section. It shows the make targets a contributor needs to know. Omit `install`/`uninstall`, `package`, `install-system`/`uninstall-system`, and `build-windows` lines whenever disabled by `.skeleton.yaml` (see **skeleton-scaffold** → Project Configuration).
+Always include this section. It shows the make targets a contributor needs to know. Omit `install`/`uninstall`, `deb`, `ins`, `install-system`/`uninstall-system`, and `build-windows` lines whenever disabled by `.skeleton.yaml` (see **skeleton-scaffold** → Project Configuration). Include `make ins` only when `ins: true`.
 
 **For a Go project:**
 ````markdown
@@ -535,7 +535,7 @@ make install          # Install binary to ~/.local/bin
 make uninstall        # Remove from ~/.local/bin
 make install-system   # Install binary to /usr/local/bin
 make uninstall-system # Remove from /usr/local/bin
-make package          # Build .deb into dist/ (binary at /usr/bin)
+make deb          # Build .deb into dist/ (binary at /usr/bin)
 ```
 ````
 
@@ -565,7 +565,7 @@ make install           # Install binary to ~/.local/bin
 make uninstall         # Remove from ~/.local/bin
 make install-system    # Install binary to /usr/local/bin
 make uninstall-system  # Remove from /usr/local/bin
-make package           # Build .deb into dist/ (binary at /usr/bin)
+make deb           # Build .deb into dist/ (binary at /usr/bin)
 ```
 ````
 
@@ -582,7 +582,7 @@ make install           # Install binary to ~/.local/bin
 make uninstall         # Remove from ~/.local/bin
 make install-system    # Install binary to /usr/local/bin
 make uninstall-system  # Remove from /usr/local/bin
-make package           # Build .deb into dist/ (binary at /usr/bin)
+make deb           # Build .deb into dist/ (binary at /usr/bin)
 ```
 ````
 
@@ -599,7 +599,7 @@ make install           # Install binary to ~/.local/bin
 make uninstall         # Remove from ~/.local/bin
 make install-system    # Install binary to /usr/local/bin
 make uninstall-system  # Remove from /usr/local/bin
-make package           # Build .deb into dist/ (binary at /usr/bin)
+make deb           # Build .deb into dist/ (binary at /usr/bin)
 ```
 ````
 
@@ -745,7 +745,8 @@ This project is licensed under the MIT License — see [LICENSE](LICENSE) for de
 - **skeleton-platformio** — PlatformIO (ESP32/ESP8266) layout and make targets
 - **skeleton-monorepo** — Root README for multi-component repos
 - **skeleton-makefile** — Make targets in Development (`install` / `uninstall`, `install-system` / `uninstall-system`)
-- **skeleton-deb** — `.deb` packaging (`package`, manual `dpkg` install) documented for compiled CLIs
+- **skeleton-deb** — `.deb` packaging (`deb`, manual `dpkg` install) documented for compiled CLIs
+- **skeleton-ins** — Windows NSIS installer (`ins`) documented for compiled CLIs when `ins: true`
 - **skeleton-gitignore** — Usually applied just before this skill in the scaffold chain
 - **skeleton-scaffold** — Chains this skill after layout, makefile, deb (for compiled CLIs), and gitignore
 - **spec-write** — Defines bootstrap README stubs (`001`) vs full documentation specs (`NNN`)

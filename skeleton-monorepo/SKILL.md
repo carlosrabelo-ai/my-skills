@@ -484,7 +484,7 @@ Each component:
 - **Rename directories with `git mv`**, not `mv`, to preserve history
 - **Reorganize before adding new features** — separate commits for structure vs. behavior
 - **Root Makefile must not contain language-specific build or test logic** — if you catch yourself writing `go build`, `cargo build`, `fpc`, or `pip install` directly in a root target, move it to the component Makefile. Global targets like `deploy`, `ci`, `release`, and `infra-apply` are fine at root.
-- **Per-component capability flags** — `.skeleton.yaml` at the repo root sets defaults; `<component>/.skeleton.yaml` overrides `install`, `package`, `install_system`, and `windows` for that component (see **skeleton-scaffold** → Project Configuration).
+- **Per-component capability flags** — `.skeleton.yaml` at the repo root sets defaults; `<component>/.skeleton.yaml` overrides `install`, `deb`, `install_system`, `windows`, and `ins` for that component (see **skeleton-scaffold** → Project Configuration).
 
 ---
 
@@ -498,11 +498,12 @@ After completing all steps above:
 4. **For each Pascal component** — invoke the `skeleton-pascal` skill to verify and fix the internal structure
 5. **For each Python component** — invoke the `skeleton-python` skill to verify and fix the internal structure
 6. **For each PlatformIO (ESP32/ESP8266) component** — invoke the `skeleton-platformio` skill to verify and fix the internal structure
-7. **Wire `.deb` packaging in compiled CLI components** — apply **skeleton-deb** inside Go, C++, Rust, and Pascal components where `package: true` (see `.skeleton.yaml` in **skeleton-scaffold**)
-8. **Check root and per-component `.gitignore`** — invoke `skeleton-gitignore` (root: SECRETS + EDITORS + OS; each component: its project-type section only)
-9. **Check the root Makefile** — if it does not follow the `skeleton-makefile` standard, invoke the `skeleton-makefile` skill
-10. **Check the root READMEs** — if `README.md` or `README-PT.md` need updating, invoke the `skeleton-readme` skill
-11. **Commit the changes** — invoke the `git-commit-suggest` skill to stage and commit the reorganization
+7. **Wire `.deb` packaging in compiled CLI components** — apply **skeleton-deb** inside Go, C++, Rust, and Pascal components where `deb: true` (see `.skeleton.yaml` in **skeleton-scaffold**)
+8. **Wire Windows installer packaging in compiled CLI components** — apply **skeleton-ins** inside Go, C++, Rust, and Pascal components where `ins: true`
+9. **Check root and per-component `.gitignore`** — invoke `skeleton-gitignore` (root: SECRETS + EDITORS + OS; each component: its project-type section only)
+10. **Check the root Makefile** — if it does not follow the `skeleton-makefile` standard, invoke the `skeleton-makefile` skill
+11. **Check the root READMEs** — if `README.md` or `README-PT.md` need updating, invoke the `skeleton-readme` skill
+12. **Commit the changes** — invoke the `git-commit-suggest` skill to stage and commit the reorganization
 
 ## Related Skills
 
@@ -514,6 +515,7 @@ After completing all steps above:
 - **skeleton-platformio** — Internal structure of PlatformIO (ESP32/ESP8266) components
 - **skeleton-makefile** — Makefile structure for root orchestrator and component Makefiles
 - **skeleton-deb** — `.deb` packaging inside Go / C++ / Rust / Pascal components
+- **skeleton-ins** — Windows NSIS installer packaging inside Go / C++ / Rust / Pascal components when `ins: true`
 - **skeleton-gitignore** — Root and per-component `.gitignore` sections
 - **skeleton-readme** — Root README after layout is stable
 - **skeleton-scaffold** — Prefer this when detecting an unknown multi-stack repo

@@ -1,6 +1,6 @@
 ---
 name: skills-sync
-description: Copies all skills from the current project to modern global skill directories (~/.agents/skills/, ~/.cursor/skills/, ~/.claude/skills/, ~/.codex/skills/, ~/.config/opencode/skills/, ~/.gemini/config/skills/, ~/.qwen/skills/), excluding itself. Syncs only into destinations that already exist — never creates them. Run this whenever skills are added or updated in the project.
+description: Copies all skills from the current project to modern global skill directories (~/.commandcode/skills/, ~/.cursor/skills/, ~/.claude/skills/, ~/.codex/skills/, ~/.config/opencode/skills/, ~/.gemini/config/skills/, ~/.qwen/skills/), excluding itself. Syncs only into destinations that already exist — never creates them. Run this whenever skills are added or updated in the project.
 disable-model-invocation: true
 mode: manual
 category: meta
@@ -20,9 +20,10 @@ Only **public skills** — every root-level directory that contains a `SKILL.md`
 ```
 git-commit-execute/      git-commit-suggest/      github-repo-editor/
 skeleton-cpp/            skeleton-deb/            skeleton-gitignore/
-skeleton-go/             skeleton-makefile/       skeleton-monorepo/
-skeleton-pascal/         skeleton-platformio/     skeleton-python/
-skeleton-readme/         skeleton-rust/           skeleton-scaffold/
+skeleton-go/             skeleton-ins/            skeleton-makefile/
+skeleton-monorepo/       skeleton-pascal/         skeleton-platformio/
+skeleton-python/         skeleton-readme/         skeleton-rust/
+skeleton-scaffold/
 spec-audit/              spec-implement-all/      spec-implement-next/
 spec-rewrite/            spec-write/
 ```
@@ -44,7 +45,7 @@ Modern global skill folders. Sync runs **only if the directory already exists**:
 
 | Destination | Tool |
 |-------------|------|
-| `~/.agents/skills/` | Agent Skills standard (Cursor, Gemini, OpenCode, …) |
+| `~/.commandcode/skills/` | CommandCode |
 | `~/.cursor/skills/` | Cursor |
 | `~/.claude/skills/` | Claude Code |
 | `~/.codex/skills/` | Codex |
@@ -78,7 +79,7 @@ if [ -z "$PROJECT_ROOT" ]; then
 fi
 
 ALL_DESTS=(
-  "$HOME/.agents/skills"
+  "$HOME/.commandcode/skills"
   "$HOME/.cursor/skills"
   "$HOME/.claude/skills"
   "$HOME/.codex/skills"

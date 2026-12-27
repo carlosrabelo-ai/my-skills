@@ -42,7 +42,7 @@ project-name/                    ← git root (kebab-case repo folder)
 - **Dialect**: **ObjFPC** (`-Mobjfpc`). If the existing sources use `{$MODE DELPHI}` or `-Mdelphi`, keep that mode in `FPCFLAGS` instead of rewriting the dialect.
 - **Compiler**: `fpc` on `PATH`. Do not vendor the compiler. Do not call `lazbuild`; a `.lpi` file is only a detection signal.
 - **Build**: `make build` runs `fpc` on `src/main.pas` with debug info and writes `target/debug/projectname`; `make build-linux` writes the optimized, stripped `target/release/projectname`. Unit output (`-FU`) goes to `target/units/` (debug) or `target/units/release/` (release). See **skeleton-makefile** → Build Profiles.
-- **Windows**: `make build-windows` cross-compiles to `target/release/projectname.exe` and exists **only** when `windows: true` in `.skeleton.yaml` (legacy fallback: the project's `AGENTS.md` names Windows).
+- **Windows**: `make build-windows` cross-compiles to `target/release/projectname.exe` and exists **only** when `windows: true` or `ins: true` in `.skeleton.yaml` (legacy fallback: the project's `AGENTS.md` names Windows).
 - **Tests**: compile `tests/test_main.pas` into `target/test/projectname-tests` and run it. Pass `-Fu` so tests can use units in `src/`. Do not compile `main.pas` into the test program — it is a program, not a unit. Domain code that tests must call lives in units under `src/`.
 - **Check**: compile `src/main.pas` with warnings treated as errors (`-Sew`) into `target/units/`, not into `target/debug/` or `target/release/`.
 - **Lint**: same compile with warnings and hints treated as errors (`-Sehw`).
@@ -80,10 +80,10 @@ project-name/                    ← git root (kebab-case repo folder)
 #### After
 
 - [ ] `make build` produces `target/debug/<binary>` and `make build-linux` produces `target/release/<binary>`
-- [ ] `build-windows` exists only if `windows: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows)
+- [ ] `build-windows` exists only if `windows: true` or `ins: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows)
 - [ ] `make test` passes
 - [ ] `make quality` passes where `fpc` and `ptop` are installed
-- [ ] **skeleton-gitignore** includes a **PASCAL** section (`target/`, `*.ppu`, `*.o`; `dist/` only when `package: true` in `.skeleton.yaml`)
+- [ ] **skeleton-gitignore** includes a **PASCAL** section (`target/`, `*.ppu`, `*.o`; `dist/` only when `deb: true` or `ins: true` in `.skeleton.yaml`)
 - [ ] `git check-ignore -v projectname/src/main.pas` prints nothing
 - [ ] No `fpc` or `ptop` invocations in either Makefile
 
@@ -170,7 +170,7 @@ MAKEFLAGS += --no-print-directory
 
 .DEFAULT_GOAL := help
 
-.PHONY: build build-linux check clean fmt help install install-system lint package quality run setup test uninstall uninstall-system
+.PHONY: build build-linux check clean deb fmt help install install-system lint quality run setup test uninstall uninstall-system
 
 help: ## Show available targets
 	@$(MAKE) -C projectname help
@@ -208,8 +208,8 @@ install: ## Install to ~/.local/bin (requires prior make build-linux)
 uninstall: ## Remove from ~/.local/bin (sudo only if needed)
 	@$(MAKE) -C projectname uninstall
 
-package: ## Build a .deb into dist/ (requires prior make build-linux)
-	@$(MAKE) -C projectname package
+deb: ## Build a .deb into dist/ (requires prior make build-linux)
+	@$(MAKE) -C projectname deb
 
 install-system: ## Install to /usr/local/bin (requires prior make build-linux)
 	@$(MAKE) -C projectname install-system
@@ -229,7 +229,7 @@ MAKEFLAGS += --no-print-directory
 
 .DEFAULT_GOAL := help
 
-.PHONY: build build-linux check clean fmt help install install-system lint package quality run setup test uninstall uninstall-system
+.PHONY: build build-linux check clean deb fmt help install install-system lint quality run setup test uninstall uninstall-system
 
 help: ## Show available targets
 	@echo "projectname - Available targets"
@@ -259,8 +259,8 @@ install: ## Install to ~/.local/bin (requires prior make build-linux)
 uninstall: ## Remove from ~/.local/bin (sudo only if needed)
 	@../.make/uninstall.sh
 
-package: ## Build a .deb into dist/ (requires prior make build-linux)
-	@../.make/package.sh
+deb: ## Build a .deb into dist/ (requires prior make build-linux)
+	@../.make/deb.sh
 
 install-system: ## Install to /usr/local/bin (requires prior make build-linux)
 	@../.make/install-system.sh
@@ -285,7 +285,7 @@ clean: ## Remove target/ and dist/
 ```
 Paths assume **`projectname/Makefile`** is one level below the repo root; **`.make/`** lives next to the orchestrator **`Makefile`**.
 
-**Windows (opt-in)**: only when `windows: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows), add `build-windows` to both Makefiles (and to `.PHONY`) and create `.make/build-windows.sh`:
+**Windows (opt-in)**: only when `windows: true` or `ins: true` in `.skeleton.yaml` (or legacy `AGENTS.md` names Windows), add `build-windows` to both Makefiles (and to `.PHONY`) and create `.make/build-windows.sh`:
 
 ```makefile
 # root
@@ -295,6 +295,18 @@ build-windows: ## Release build for Windows into target/release/
 # projectname/Makefile
 build-windows: ## Release build for Windows into target/release/
 	@../.make/build-windows.sh
+```
+
+**Windows installer (opt-in)**: only when `ins: true` in `.skeleton.yaml`, add `ins` to both Makefiles (and to `.PHONY`) and create `.make/ins.sh` from **skeleton-ins**:
+
+```makefile
+# root
+ins: ## Build a Windows NSIS installer into dist/ (requires prior make build-windows)
+	@$(MAKE) -C projectname ins
+
+# projectname/Makefile
+ins: ## Build a Windows NSIS installer into dist/ (requires prior make build-windows)
+	@../.make/ins.sh
 ```
 
 ### Script environment variables
@@ -378,7 +390,7 @@ $FPC -Mobjfpc -Sc -O2 -Xs -FU"$UNITS" -o"$TARGET_DIR/release/$BINARY_NAME" "$ROO
 echo "Done: $TARGET_DIR/release/$BINARY_NAME"
 ```
 
-### `.make/build-windows.sh` (template, only when `windows: true` in `.skeleton.yaml` or legacy `AGENTS.md` names Windows)
+### `.make/build-windows.sh` (template, only when `windows: true` or `ins: true` in `.skeleton.yaml` or legacy `AGENTS.md` names Windows)
 
 Requires the Free Pascal win64 cross units (`fpc -Twin64` must find the RTL for `x86_64-win64`).
 
@@ -511,11 +523,11 @@ TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"
 rm -rf "$TARGET_DIR" "$REPO_ROOT/dist"
 ```
 
-(Omit `"$REPO_ROOT/dist"` when `package: false` in `.skeleton.yaml`.)
+(Omit `"$REPO_ROOT/dist"` when both `deb: false` and `ins: false` in `.skeleton.yaml`.)
 
 ### `.make/install.sh` / `.make/uninstall.sh` / `.make/install-system.sh` / `.make/uninstall-system.sh`
 
-Same convention as **skeleton-makefile** / **skeleton-go**: building and installing are separate (no `install: build-linux` or `install-system: build-linux`); `install` / `uninstall` → `~/.local/bin` (optional `PREFIX`) from the **release** binary (when `install: true` in `.skeleton.yaml`); `install-system` / `uninstall-system` → `/usr/local/bin` (simple copy/remove of `target/release/$BINARY_NAME`, `sudo` only if needed; when `install_system: true`); `.deb` packaging via `package` (when `package: true`, binary at `/usr/bin` inside `dist/*.deb`, installed/removed manually with `dpkg` — see **skeleton-deb** and **skeleton-scaffold** → Project Configuration). Use `TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"` and `SRC="$TARGET_DIR/release/$BINARY_NAME"`, with the hint `run make build-linux first`. Prefer the full `install.sh`, `uninstall.sh`, `install-system.sh`, and `uninstall-system.sh` bodies from **skeleton-go** and `package.sh` from **skeleton-deb**.
+Same convention as **skeleton-makefile** / **skeleton-go**: building and installing are separate (no `install: build-linux` or `install-system: build-linux`); `install` / `uninstall` → `~/.local/bin` (optional `PREFIX`) from the **release** binary (when `install: true` in `.skeleton.yaml`); `install-system` / `uninstall-system` → `/usr/local/bin` (simple copy/remove of `target/release/$BINARY_NAME`, `sudo` only if needed; when `install_system: true`); `.deb` packaging via `deb` (when `deb: true`, binary at `/usr/bin` inside `dist/*.deb`, installed/removed manually with `dpkg` — see **skeleton-deb** and **skeleton-scaffold** → Project Configuration). Windows NSIS packaging via `ins` (when `ins: true` — see **skeleton-ins**). Use `TARGET_DIR="${TARGET_DIR:-$REPO_ROOT/target}"` and `SRC="$TARGET_DIR/release/$BINARY_NAME"`, with the hint `run make build-linux first`. Prefer the full `install.sh`, `uninstall.sh`, `install-system.sh`, and `uninstall-system.sh` bodies from **skeleton-go**, `deb.sh` from **skeleton-deb**, and `ins.sh` from **skeleton-ins**.
 
 ---
 
@@ -531,10 +543,11 @@ When scaffolding or reorganizing a complete Pascal project, follow this chain in
 
 1. **`skeleton-pascal`** — Establish `projectname/` (`src/`, `tests/`), root orchestrator + component `Makefile`, and `.make/` scripts
 2. **`skeleton-makefile`** — Verify opening lines, single alphabetical `.PHONY`, `grep+awk` help, and install conventions
-3. **`skeleton-deb`** — Only when `package: true` in `.skeleton.yaml` (default `true`): wire `package` and `.make/package.sh` (`.deb` in `dist/`, installed manually via `dpkg`)
-4. **`skeleton-gitignore`** — Add **SECRETS**, **PASCAL** (`target/`, `*.ppu`, `*.o`; `dist/` only when `package: true`), **EDITORS**, and **OS**
-5. **`skeleton-readme`** — Create or update `README.md` and `README-PT.md`
-6. **`git-commit-suggest`** — Draft and run the `git commit` command
+3. **`skeleton-deb`** — Only when `deb: true` in `.skeleton.yaml` (default `true`): wire `deb` and `.make/deb.sh` (`.deb` in `dist/`, installed manually via `dpkg`)
+4. **`skeleton-ins`** — Only when `ins: true` in `.skeleton.yaml` (default `false`): wire `ins` and `.make/ins.sh` (NSIS setup in `dist/`)
+5. **`skeleton-gitignore`** — Add **SECRETS**, **PASCAL** (`target/`, `*.ppu`, `*.o`; `dist/` only when `deb: true` or `ins: true`), **EDITORS**, and **OS**
+6. **`skeleton-readme`** — Create or update `README.md` and `README-PT.md`
+7. **`git-commit-suggest`** — Draft and run the `git commit` command
 
 ## Related Skills
 
@@ -542,7 +555,8 @@ When scaffolding or reorganizing a complete Pascal project, follow this chain in
 - **skeleton-rust** — Same orchestrator shape for a Cargo package
 - **skeleton-go** — Infrastructure at the root and source under `projectname/`; one Makefile, because `go.mod` stays at the root
 - **skeleton-makefile** — Make opening lines, `.PHONY`, help, `.make/` delegation, build profiles (debug / release / Windows), `install` / `install-system` conventions
-- **skeleton-deb** — `.deb` packaging (`package`, binary at `/usr/bin`; manual `dpkg` install)
+- **skeleton-deb** — `.deb` packaging (`deb`, binary at `/usr/bin`; manual `dpkg` install)
+- **skeleton-ins** — Windows NSIS installer (`ins`, setup `.exe` in `dist/`) when `ins: true`
 - **skeleton-gitignore** — Add a **PASCAL** section for `target/`, `*.ppu`, `*.o`, `dist/`
 - **skeleton-readme** — Documentation structure after layout is stable
 - **skeleton-monorepo** — When the Pascal component is one part of a multi-language repo

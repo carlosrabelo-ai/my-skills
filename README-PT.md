@@ -46,9 +46,10 @@ Skills `manual` rodam quando você as invoca. Skills `agent` carregam quando a t
 | Skill | Modo | Descrição |
 |-------|------|-----------|
 | `skeleton-cpp` | agent | Layout C++ padrão: Makefile orquestrador na raiz + `projectname/` (`src/`, `tests/`, `lib/`), scripts `.make/`, g++, Catch2. Cria do zero ou reorganiza projetos existentes. |
-| `skeleton-deb` | agent | Empacotamento Debian `.deb` padrão para CLIs compiladas (`make package`, binário em `/usr/bin`). |
+| `skeleton-deb` | agent | Empacotamento Debian `.deb` padrão para CLIs compiladas (`make deb`, binário em `/usr/bin`). |
 | `skeleton-gitignore` | agent | Estrutura padrão de `.gitignore`: segredos, tipo de projeto (Go/C++/Rust/Pascal/Python/Node/PlatformIO/Ansible), editores, SO. Cria do zero ou atualiza arquivos existentes. |
 | `skeleton-go` | agent | Layout Go padrão: `go.mod` + Makefile + `.make/` na raiz; código em `projectname/` (`cmd/`, `internal/`, `pkg/`). Cria do zero ou reorganiza projetos existentes. |
+| `skeleton-ins` | agent | Instalador Windows NSIS padrão para CLIs compiladas (`make ins`, setup `.exe` em `dist/`). Cross-build com `makensis` no Linux. |
 | `skeleton-makefile` | agent | Estrutura padrão de Makefile: linhas de abertura, ajuda autodocumentada, targets padrão, delegação para scripts em `.make/`. Cria do zero ou atualiza arquivos existentes. |
 | `skeleton-monorepo` | agent | Layout padrão de monorepo multi-linguagem: raízes por componente, Makefile orquestrador na raiz, convenções de nomes consistentes. |
 | `skeleton-pascal` | agent | Layout Pascal padrão: Makefile orquestrador na raiz + `projectname/` (`src/`, `tests/`), scripts `.make/`, fpc, ptop. Cria do zero ou reorganiza projetos existentes. |
@@ -56,7 +57,7 @@ Skills `manual` rodam quando você as invoca. Skills `agent` carregam quando a t
 | `skeleton-python` | agent | Layout padrão de projetos Python: flat root, `pyproject.toml`, `.venv`, Makefile único, scripts `.make/`. Cria do zero ou reorganiza projetos existentes. |
 | `skeleton-readme` | agent | Estrutura padrão de README e sincronização bilíngue: ordem de seções, formato Highlights, seção Development, tradução README-PT.md. Cria do zero ou atualiza arquivos existentes. |
 | `skeleton-rust` | agent | Layout Rust padrão: Makefile orquestrador na raiz + `projectname/` (`Cargo.toml`, `src/`, `tests/`), scripts `.make/`, cargo, rustfmt, clippy. Cria do zero ou reorganiza projetos existentes. |
-| `skeleton-scaffold` | agent | Orquestrador central (Apply Mode + Contract Mode somente leitura para `spec-*`): detecta o stack e encadeia layout de linguagem/plataforma, makefile, deb (CLIs Go/C++/Rust/Pascal), gitignore e readme. Matriz de deteção: só em [skeleton-scaffold/SKILL.md](skeleton-scaffold/SKILL.md). |
+| `skeleton-scaffold` | agent | Orquestrador central (Apply Mode + Contract Mode somente leitura para `spec-*`): detecta o stack e encadeia layout de linguagem/plataforma, makefile, deb / ins (CLIs Go/C++/Rust/Pascal), gitignore e readme; sempre adapta a estrutura do diretório e o `.skeleton.yaml` em que está rodando. Matriz de deteção: só em [skeleton-scaffold/SKILL.md](skeleton-scaffold/SKILL.md). |
 
 ### Spec
 
@@ -81,7 +82,7 @@ Ficam em `.agents/skills/` e não são copiadas para os destinos globais.
 ## Pré-requisitos
 
 - Pelo menos um diretório de destino (o script de sync **nunca cria** pastas ausentes — crie a pasta antes, se precisar):
-  - Padrão Agent Skills: `~/.agents/skills/`
+  - CommandCode: `~/.commandcode/skills/`
   - Cursor: `~/.cursor/skills/` ([Agent Skills](https://cursor.com/docs/skills))
   - [Claude Code](https://docs.anthropic.com/en/docs/claude-code): `~/.claude/skills/`
   - Codex: `~/.codex/skills/`

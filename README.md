@@ -46,9 +46,10 @@ Names share a family prefix so related skills sort together: `git-*`, `skeleton-
 | Skill | Mode | Description |
 |-------|------|-------------|
 | `skeleton-cpp` | agent | Standard C++ layout: root orchestrator + `projectname/` (`src/`, `tests/`, `lib/`), Makefile + `.make/` scripts, g++, Catch2. Creates from scratch or reorganizes existing projects. |
-| `skeleton-deb` | agent | Standard Debian `.deb` packaging for compiled CLI binaries (`make package`, binary in `/usr/bin`). |
+| `skeleton-deb` | agent | Standard Debian `.deb` packaging for compiled CLI binaries (`make deb`, binary in `/usr/bin`). |
 | `skeleton-gitignore` | agent | Standard `.gitignore` structure: secrets, project-type (Go/C++/Rust/Pascal/Python/Node/PlatformIO/Ansible), editors, OS. Creates from scratch or updates existing files. |
 | `skeleton-go` | agent | Standard Go layout: `go.mod` + Makefile + `.make/` at root; source in `projectname/` (`cmd/`, `internal/`, `pkg/`). Creates from scratch or reorganizes existing projects. |
+| `skeleton-ins` | agent | Standard Windows NSIS installer for compiled CLI binaries (`make ins`, setup `.exe` in `dist/`). Cross-builds with `makensis` on Linux. |
 | `skeleton-makefile` | agent | Standard Makefile structure: opening lines, self-documenting help, standard targets, `.make/` script delegation. Creates from scratch or updates existing files. |
 | `skeleton-monorepo` | agent | Standard multi-language monorepo layout: component-level roots, root orchestrator Makefile, consistent naming. |
 | `skeleton-pascal` | agent | Standard Pascal layout: root orchestrator + `projectname/` (`src/`, `tests/`), Makefile + `.make/` scripts, fpc, ptop. Creates from scratch or reorganizes existing projects. |
@@ -56,7 +57,7 @@ Names share a family prefix so related skills sort together: `git-*`, `skeleton-
 | `skeleton-python` | agent | Standard Python project layout: flat root, `pyproject.toml`, `.venv`, single Makefile, `.make/` scripts. Creates from scratch or reorganizes existing projects. |
 | `skeleton-readme` | agent | Standard README structure and bilingual sync: section order, Highlights format, Development section, README-PT.md translation. Creates from scratch or updates existing files. |
 | `skeleton-rust` | agent | Standard Rust layout: root orchestrator + `projectname/` (`Cargo.toml`, `src/`, `tests/`), Makefile + `.make/` scripts, cargo, rustfmt, clippy. Creates from scratch or reorganizes existing projects. |
-| `skeleton-scaffold` | agent | Central orchestrator (Apply Mode + read-only Contract Mode for `spec-*`): detects stack, chains language/platform layout, makefile, deb (Go/C++/Rust/Pascal CLIs), gitignore, and readme. Detection matrix: [skeleton-scaffold/SKILL.md](skeleton-scaffold/SKILL.md) only (single source of truth). |
+| `skeleton-scaffold` | agent | Central orchestrator (Apply Mode + read-only Contract Mode for `spec-*`): detects stack, chains language/platform layout, makefile, deb / ins (Go/C++/Rust/Pascal CLIs), gitignore, and readme; always adapts the directory structure and `.skeleton.yaml` where it is running. Detection matrix: [skeleton-scaffold/SKILL.md](skeleton-scaffold/SKILL.md) only (single source of truth). |
 
 ### Spec
 
@@ -81,7 +82,7 @@ These stay in `.agents/skills/` and are not copied to global destinations.
 ## Prerequisites
 
 - At least one target skills directory (the sync script **never creates** missing destinations — create the folder first if needed):
-  - Agent Skills standard: `~/.agents/skills/`
+  - CommandCode: `~/.commandcode/skills/`
   - Cursor: `~/.cursor/skills/` (for global [Agent Skills](https://cursor.com/docs/skills))
   - [Claude Code](https://docs.anthropic.com/en/docs/claude-code): `~/.claude/skills/`
   - Codex: `~/.codex/skills/`

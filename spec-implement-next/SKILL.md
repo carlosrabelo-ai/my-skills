@@ -66,10 +66,10 @@ Do **not** create a public `docs/` tree as a side effect of foundation or harnes
    - When invoked standalone: stop and report which suites still have open `non-doc` work.
 3. **Mandatory full-context read before writing code:**
    - Read the project's `AGENTS.md` (if present).
-   - Read `.skeleton.yaml` (if present) to verify optional capability flags (`install`, `package`, `install_system`, `windows`).
+   - Read `.skeleton.yaml` to verify capability flags (`install`, `deb`, `install_system`, `windows`, `ins`). When the task creates or changes layout or tooling, **skeleton-scaffold** Apply Mode always keeps that file current with all five keys.
    - Read `<suite>/000-constitution.md`.
    - Read the **entire** active spec (`## Goal`, `## Invariants`, `## Behavior`, `## Acceptance`, `## Out of scope`, `## Tasks`) — never implement from the one-line task bullet alone.
-   - When `NNN.M` creates or modifies directory layout, `Makefile`/`.make/` scripts, `.deb` packaging, `.gitignore`, or `README*.md`, also consult **skeleton-scaffold** (`Contract Mode`) and the matching `skeleton-*` skill(s) so generated infrastructure stays faithful to the canonical templates.
+   - When `NNN.M` creates or modifies directory layout, `Makefile`/`.make/` scripts, `.deb` packaging, Windows installer packaging, `.gitignore`, or `README*.md`, also consult **skeleton-scaffold** (`Contract Mode`) and the matching `skeleton-*` skill(s) so generated infrastructure stays faithful to the canonical templates.
    - If a persistent project memory tool is available in the session, consult active project state and relevant dead ends before editing (disk state in `specs/` always remains the source of truth for task selection and status).
 4. **Implement `NNN.M` completely:**
    - Implement every code, config, and test artifact required for the **first unchecked task** (`- [ ] NNN.M ...`). Do not leave half-done stubs or skip tests that belong to `NNN.M`. Stop after `NNN.M` (do not start `NNN.M+1`).

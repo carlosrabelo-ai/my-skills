@@ -44,8 +44,8 @@ Before deleting or replacing any file under `specs/`, inspect the repository bri
 ### 1. Inventory Current Product (Read-Only)
 
 1. **Load `skeleton-scaffold` (`Contract Mode`) and its applicable chain**:
-   - Detect the stack and read `.skeleton.yaml` (if present) and `AGENTS.md`.
-   - Load the matching language/platform skeleton plus **skeleton-makefile**, **skeleton-deb** (only for compiled Go/C++/Rust/Pascal CLIs with `package: true`), **skeleton-gitignore**, and **skeleton-readme**.
+   - Detect the stack and read `.skeleton.yaml` (all five keys when present) and `AGENTS.md`. Specs materialize those keys even when they match the defaults.
+   - Load the matching language/platform skeleton plus **skeleton-makefile**, **skeleton-deb** (only for compiled Go/C++/Rust/Pascal CLIs with `deb: true`), **skeleton-ins** (only when `ins: true`), **skeleton-gitignore**, and **skeleton-readme**.
 2. **Map the live repository**:
    - Source tree, packages/modules/crates, entry points, and public APIs/signatures.
    - Constants, limits, defaults, wire/file formats, and configuration schemas.
@@ -64,7 +64,7 @@ Follow the exact shape, fixed filenames (`000-constitution.md`, `001-foundation.
 
 - **`000-constitution.md`**: Current workspace layout, toolchain, `.skeleton.yaml` overrides, domain invariants, vocabulary, and test strategy — materializing the **skeleton-scaffold** chain concretely (no vague pointers). `## Tasks` is `None. This constitution is inherited by all subsequent specifications.`
 - **`001-foundation.md`**: Thin runnable bootstrap slice using the current canonical layout, `.gitignore`, build profiles (`target/debug/`, `target/release/`), and early root `LICENSE` + `README.md` stub (plus `README-PT.md` stub when bilingual).
-- **`002-test-infrastructure.md`**: Current `Makefile`(s), `.make/*.sh`, test harness, `quality` gate (including tests), optional `install`/`install-system`/`package`/`build-windows` matching `.skeleton.yaml`, with no target aliases. Depends only on `001`.
+- **`002-test-infrastructure.md`**: Current `Makefile`(s), `.make/*.sh`, test harness, `quality` gate (including tests), optional `install`/`install-system`/`deb`/`ins`/`build-windows` matching `.skeleton.yaml`, with no target aliases. Depends only on `001`.
 - **`003`..`MMM` (current capabilities)**: Vertical slices covering every active feature, service, parser, driver, CLI surface, and test in the current codebase with a strict backward DAG — written purely in the present tense as what to build, never as deltas from older versions.
 - **Carried-forward open specs (optional)**: Only when the user chose **Carry forward**, place them immediately after current-state specs and **before** the final documentation block, renumbered cleanly with updated `Depends on` references.
 - **Final documentation block (`- Kind: documentation`)**: Highest consecutive IDs covering full `README.md` / `README-PT.md` depth and `docs/**` currently present (or planned when carried forward).
@@ -120,7 +120,8 @@ Provide a concise summary:
 - **spec-implement-all** — Drains all open tasks in clean-room rebuild mode (`non-doc` first, then `documentation`)
 - **skeleton-scaffold** — Read-only Contract Mode and `Chain → Spec Suite Mapping` consumed during rewrite
 - **skeleton-makefile** — Standard `Makefile`, `.make/` scripts, build profiles, `install` / `install-system`, and `quality` rules materialized in `000`/`002`
-- **skeleton-deb** — Standard Debian `.deb` packaging target (`package`, `/usr/bin`, manual `dpkg` install) for compiled CLIs
+- **skeleton-deb** — Standard Debian `.deb` packaging target (`deb`, `/usr/bin`, manual `dpkg` install) for compiled CLIs
+- **skeleton-ins** — Windows NSIS installer target (`ins`, setup `.exe` in `dist/`) for compiled CLIs when `ins: true`
 - **skeleton-gitignore** — Canonical `.gitignore` sections materialized in `000`/`001`
 - **skeleton-readme** — Bootstrap `README*` stub (`001`) vs full bilingual README parity (final documentation specs)
 - **git-commit-suggest** — Suggests Conventional Commits commands when committing the rewritten `specs/` (if tracked)

@@ -38,7 +38,7 @@ if [ -z "$PROJECT_ROOT" ]; then
 fi
 
 ALL_DEST_PAIRS=(
-  "agents:$HOME/.agents/skills"
+  "commandcode:$HOME/.commandcode/skills"
   "cursor:$HOME/.cursor/skills"
   "claude:$HOME/.claude/skills"
   "codex:$HOME/.codex/skills"
